@@ -2,9 +2,9 @@
 
 **There are plenty of good pilots. Then you meet an ace.**
 
-A playable WWI-inspired side-scroller: fly a British biplane, fight German
-patrols, avoid barrage balloons and tree-lined hills, and duel eight fictional
-aces across eight increasingly difficult missions, followed by veteran sorties.
+Two arcade campaigns, sixteen fictional aces. Fly a British biplane over
+the Western Front in WWI or a Spitfire against Messerschmitt Bf 109s in
+WWII. Each campaign has eight sorties followed by veteran rematches.
 
 ## Fly
 
@@ -21,6 +21,7 @@ public production hosting.
 
 | Key | Action |
 | --- | --- |
+| 1 / 2 | Choose WWI / WWII at the briefing |
 | Up / Down or W / S | Change altitude |
 | Space | Fire in short bursts (holding overheats the gun) |
 | Enter | Launch / next mission / retry |
@@ -35,7 +36,19 @@ The heat instrument turns amber, then red when jammed. Ace aiming lines show
 where shots **will** go: move off the line, then line up your return fire.
 Clearing a mission repairs up to two hull points. Defeat retries the current
 mission with full hull; only score from completed missions is kept.
-Best score stays in this browser; campaign progress does not survive reload.
+The briefing remembers your last choice. Pause or finish a sortie and
+select **End run & choose campaign** to start over in either era. Each has
+its own browser-local best score; existing records stay with WWI. Reloading
+starts a new run.
+
+**Optional challenges:** Finish a sortie without taking damage for +300
+(Clean flight). Land at least 40% of your shots without jamming for +500
+(Sharpshooter). Earn both for +800. Check the live strip or pause for your
+shot count, accuracy, jams and damage. Bonuses are banked on victory only.
+
+WWII increases flight and projectile speeds while keeping the same gun heat
+and warning times. Watch the foreground ridges, trees and bright waterline.
+Ships, distant cliffs, villages, hangars and mountains are scenery.
 
 Python handles local serving; native JavaScript/Canvas handles real-time
 gameplay. Detailed vector aircraft, layered scenery, smoke, and synthesized

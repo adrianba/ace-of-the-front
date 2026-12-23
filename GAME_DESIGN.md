@@ -2,8 +2,8 @@
 
 **There are plenty of good pilots. Then you meet an ace.**
 
-A brisk, browser-based side-scroller set over a fictional Western Front in
-1917. You fly a British biplane, knock down German aircraft, slip beneath
+A brisk, browser-based side-scroller with two fictional campaigns.
+You fly a British biplane in 1917 or a Spitfire in WWII, slip beneath
 barrage balloons, and skim rolling, tree-lined hills. Surviving the patrol
 earns you a duel with someone who flies very differently.
 
@@ -34,7 +34,7 @@ hits, surprise instant kills, or historical knowledge required.
   launch the next mission. On defeat, immediately retry the same mission
   with full hull and your previously banked score.
 
-## Eight rival aces
+## WWI: Western Front
 
 | Mission | Patrol lesson | Fictional ace | Signature |
 | --- | --- | --- | --- |
@@ -47,7 +47,30 @@ hits, surprise instant kills, or historical knowledge required.
 | 7. On a wing | Reading attack order | Felix “Lark” Vogel | A five-lane sweep fires sequentially |
 | 8. Eye of the storm | Cool guns and careful positioning | Ada “Tempest” Sturm | Cycles brackets, bursts, and wide fans |
 
-After mission eight, repeat the roster as veteran sorties with higher pressure.
+## WWII: European skies
+
+Choose 1 (WWI) or 2 (WWII) at briefing, or use the campaign buttons.
+WWII uses original single-wing Spitfire and Messerschmitt Bf 109 silhouettes.
+Climb, scrolling, patrol speed and base projectile speed rise by 10%.
+The engine pitch rises, but the gun, recovery windows, warning times and
+attack sequences carry over from the corresponding WWI sorties.
+
+| Sortie | Landscape | Fictional rival |
+| --- | --- | --- |
+| Channel watch | Channel cliffs and shipping | Erik “Kestrel” Lind |
+| Scramble | Farmland and airfields | Ansel “Bishop” Keller |
+| Chalk and spray | Channel cliffs and shipping | Rudi “Mako” Brandt |
+| Silver pass | Mountain valleys and lakes | Greta “Frost” Winter |
+| Orchard run | Farmland and airfields | Hans “Mirage” Auer |
+| Convoy dusk | Channel cliffs and shipping | Anton “Anvil” Kraus |
+| Glacier lake | Mountain valleys and lakes | Karl “Swift” Berg |
+| Last summit | Mountain valleys and lakes | Ilse “Eclipse” Kern |
+
+Only the foreground terrain, its trees and the foaming waterline collide.
+Distant ships, buildings and peaks have no hitboxes. The renderer and
+simulation sample the same terrain profile.
+
+After mission eight in either campaign, repeat its roster as veteran sorties with higher pressure.
 Spawn rates, shot speed, enemy durability, and ace health scale with mission,
 but speed and density are capped to retain readable, survivable play. Ace
 health has a second-half enrage: shorter recovery, not an unannounced new rule.
@@ -74,20 +97,24 @@ flight path continuously rather than jumping past the return-fire window.
 ## Rewards and difficulty
 
 Ordinary aircraft: 100 points, armored aircraft: 175. An ace earns 1,000 plus
-250 per mission. A perfect patrol is its own advantage: more hull remains
-for the duel. A browser-local best score supplies a replay target without
+250 per mission. On victory, Clean flight adds 300 for no damage taken
+this sortie, even if you launched with a damaged plane. Sharpshooter adds
+500 for at least 40% hits without a jam. Every round fired counts, including
+shots stopped by balloons. Retry resets both challenges. A separate
+browser-local best score for each campaign supplies a replay target without
 accounts, leaderboards, or network dependencies.
 
 The opening mission is an onboarding flight, not a tutorial wall. Early
 enemies wait before shooting. Retry is unlimited; there are no lives to buy,
 grinding, or progress penalties beyond unbanked points. A new campaign
-starts from mission one on page reload; only the best score is persisted.
+starts from mission one on page reload. The browser remembers the last
+campaign, both records and audio preferences, not mission progress.
 
 ## Prototype boundary
 
 Included: keyboard play, layered synthesized gunfire, impacts and explosions,
 a quiet pitch-responsive engine, original arcade music with bass and drums,
-eight aces, heat-limited gunnery, detailed vector aircraft, parallax villages
+sixteen aces, heat-limited gunnery, detailed vector aircraft, parallax villages
 and fields, exhaust and damage smoke, endless capped progression, scoring, hull, repairs,
 retry, pause, automatic pause on focus loss, and local best score.
 Music defaults on after launch; N toggles music and M toggles effects/engine

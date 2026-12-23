@@ -237,7 +237,8 @@ test("no ace or veteran can be defeated by a stationary held trigger", () => {
 test("winning banks score and repairs the next sortie; defeat retries only the current mission", () => {
   const game = quietGame();
   game.score = 200;
-  game.health = 2;
+  game.health = 3;
+  game.damage("gunfire");
   game.beginAce();
   game.state = "boss";
   game.boss.hp = 1;
@@ -306,8 +307,8 @@ function pilot(game) {
   return { up: player.y > destination + 3, down: player.y < destination - 3, fire: aligned && player.heat < 0.7 };
 }
 
-test("a burst-firing pilot can clear the eight-ace campaign with bounded retries", () => {
-  const game = new Game(seededRandom(1917));
+function flyCampaign(era) {
+  const game = new Game(seededRandom(1917), era);
   for (let level = 1; level <= ACES.length; level += 1) {
     for (let attempt = 0; attempt < 3; attempt += 1) {
       game.launch();
@@ -318,4 +319,84 @@ test("a burst-firing pilot can clear the eight-ace campaign with bounded retries
     assert.equal(game.state, "debrief", `mission ${level}: ${game.state}, hull ${game.health}, ace ${game.boss?.hp}`);
     assert.ok(game.score >= 1000 + level * 250);
   }
+}
+
+test("a burst-firing pilot can clear WWI with bounded retries", () => flyCampaign("wwi"));
+test("a burst-firing pilot can clear WWII with bounded retries", () => flyCampaign("wwii"));
+
+test("WWII has distinct rivals and missions, familiar tells and faster movement", () => {
+  const game = new Game(seededRandom(), "wwii");
+  const classic = new Game();
+  const calls = new Set();
+  const terrains = new Set();
+  for (let level = 1; level <= 8; level += 1) {
+    game.level = classic.level = level;
+    assert.notEqual(game.ace.name, classic.ace.name);
+    assert.notEqual(game.mission, classic.mission);
+    assert.equal(game.ace.pattern, classic.ace.pattern);
+    calls.add(game.ace.short);
+    terrains.add(game.sortie.terrain);
+  }
+  assert.equal(calls.size, 8);
+  assert.equal(terrains.size, 3);
+  game.level = classic.level = 9;
+  game.launch();
+  classic.launch();
+  assert.equal(game.ace.short, "KESTREL");
+  advance(game, 0.1, { down: true, fire: true });
+  advance(classic, 0.1, { down: true, fire: true });
+  assert.ok(game.player.y > classic.player.y);
+  assert.ok(game.scroll > classic.scroll);
+  assert.ok(game.bullets[0].x > classic.bullets[0].x);
+  assert.ok(game.config.bulletSpeed > classic.config.bulletSpeed);
+});
+
+test("clean flight and accurate cool gunnery pay independently, only on victory", () => {
+  for (const [hits, jams, damage, bonus] of [[4, 0, 0, 800], [3, 0, 0, 300], [5, 1, 1, 0], [4, 0, 1, 500]]) {
+    const game = quietGame();
+    game.beginAce();
+    game.stats = { hits, shots: 10, jams, damage };
+    assert.equal(game.bankedScore, 0);
+    game.completeMission();
+    assert.equal(game.bankedScore, 1250 + bonus);
+    game.launch();
+    assert.deepEqual(game.stats, { hits: 0, shots: 0, jams: 0, damage: 0 });
+    assert.deepEqual(game.bonuses, []);
+  }
+});
+
+test("the sortie report counts real rounds, balloon misses, damage and jams", () => {
+  const game = quietGame();
+  game.balloons.push({ x: 260, y: 310 });
+  advance(game, 0.08, { fire: true });
+  game.balloons = [];
+  game.spawnEnemy();
+  Object.assign(game.enemies[0], { x: 285, baseY: 310, phase: 0 });
+  advance(game, 0.25, { fire: true });
+  assert.equal(game.accuracy, 50);
+  assert.equal(game.stats.hits, 1);
+  game.damage("gunfire");
+  game.damage("gunfire");
+  advance(game, 1.2, { fire: true });
+  assert.equal(game.stats.damage, 1);
+  assert.equal(game.stats.jams, 1);
+  assert.equal(game.stats.shots, 8);
+});
+
+test("WWII water, cliffs and trees change the safe low flight corridor", () => {
+  const game = new Game(seededRandom(), "wwii");
+  game.launch();
+  game.scroll = 700;
+  const sea = game.obstacleTop(game.player.x);
+  game.scroll = 0;
+  const cliff = game.obstacleTop(game.player.x);
+  assert.ok(sea - cliff > 60);
+  game.player.y = sea - 30;
+  game.player.invulnerable = 0;
+  game.step(1 / 120);
+  assert.equal(game.health, 4);
+  assert.ok(game.player.y < cliff);
+  game.level = 2;
+  game.scroll = 0;
+  assert.ok(game.obstacleTop(665) < game.obstacleTop(510) - 20);
 });

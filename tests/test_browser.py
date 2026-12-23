@@ -4,6 +4,67 @@ from playwright.sync_api import expect
 pytestmark = pytest.mark.browser
 
 
+def test_campaign_selection_terrain_and_separate_records(page, game_url, tmp_path):
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(game_url)
+    page.evaluate("localStorage.setItem('ace-best', '7300')")
+    page.reload()
+    expect(page.locator("#best")).to_have_text("007300")
+    page.get_by_role("button", name="2 · WWII / Spitfire").click()
+    expect(page.locator("#best")).to_have_text("000000")
+    expect(page.locator("#overlay-body")).to_contain_text("Messerschmitt Bf 109")
+    page.reload()
+    expect(page.locator("[data-era=wwii]")).to_have_attribute("aria-pressed", "true")
+    page.screenshot(path=str(tmp_path / "selection.png"))
+    page.keyboard.press("Enter")
+    page.keyboard.press("1")
+    expect(page.locator("#mission")).to_have_text("Channel watch")
+    for level, terrain in [(1, "coast"), (2, "airfield"), (4, "alpine")]:
+        page.evaluate(
+            """async level => {
+                const {game} = await import('/game.mjs');
+                game.level = level;
+                game.scroll = 350;
+                game.enemies = [];
+                game.spawnEnemy();
+                game.enemies[0].x = 760;
+            }""",
+            level,
+        )
+        page.wait_for_timeout(150)
+        page.screenshot(path=str(tmp_path / f"{terrain}.png"))
+    page.evaluate(
+        """async () => {
+            const {game} = await import('/game.mjs');
+            game.level = 1;
+            game.beginAce();
+        }"""
+    )
+    expect(page.locator("#ace-name")).to_have_text('Erik "Kestrel" Lind')
+    page.evaluate(
+        """async () => {
+            const {game} = await import('/game.mjs');
+            game.score = 850;
+            game.health = 1;
+            game.player.invulnerable = 0;
+            game.damage('gunfire');
+        }"""
+    )
+    expect(page.locator("#best")).to_have_text("000850")
+    page.locator("#hangar").click()
+    page.keyboard.press("1")
+    expect(page.locator("#best")).to_have_text("007300")
+    expect(page.locator("#score")).to_have_text("000000")
+    page.keyboard.press("2")
+    expect(page.locator("#best")).to_have_text("000850")
+    page.keyboard.press("Enter")
+    page.keyboard.press("p")
+    page.locator("#hangar").click()
+    expect(page.locator("#campaigns")).to_be_visible()
+    assert errors == []
+
+
 def test_keyboard_flight_pause_and_focus_loss(page, game_url, tmp_path):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -67,6 +128,7 @@ def test_ace_arrival_victory_retry_and_best_score(page, game_url, tmp_path):
         """async () => {
             const {game} = await import('/game.mjs');
             game.boss.hp = 1;
+            game.stats.shots = 1;
             game.bullets.push({
                 x: game.boss.x - 20, y: game.boss.y,
                 vx: 740, vy: 0, friendly: true,
@@ -75,7 +137,8 @@ def test_ace_arrival_victory_retry_and_best_score(page, game_url, tmp_path):
     )
     expect(page.get_by_role("heading", name="Good flying. Stay sharp.")).to_be_visible()
     expect(page.locator("#overlay-body")).to_contain_text("no repairs needed")
-    expect(page.locator("#best")).to_have_text("001250")
+    expect(page.locator("#report")).to_contain_text("Sharpshooter +500")
+    expect(page.locator("#best")).to_have_text("002050")
     page.keyboard.press("Enter")
     expect(page.locator("#level")).to_have_text("02")
     page.evaluate(
@@ -91,9 +154,9 @@ def test_ace_arrival_victory_retry_and_best_score(page, game_url, tmp_path):
     expect(page.locator("#overlay")).to_be_hidden()
     expect(page.locator("#level")).to_have_text("02")
     expect(page.locator("#hull")).to_have_attribute("aria-label", "Hull: 5 of 5")
-    expect(page.locator("#score")).to_have_text("001250")
+    expect(page.locator("#score")).to_have_text("002050")
     page.reload()
-    expect(page.locator("#best")).to_have_text("001250")
+    expect(page.locator("#best")).to_have_text("002050")
     expect(page.locator("#level")).to_have_text("01")
     assert errors == []
 

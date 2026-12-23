@@ -37,6 +37,21 @@ export const ACES = [
 ];
 
 export const MISSIONS = ["First light", "Balloon alley", "Low country", "The red horizon", "Ghost patrol", "Iron thunder", "On a wing", "Eye of the storm"];
+const WWII = [
+  ["Channel watch", "coast", "Erik", "Kestrel", "Lind", "#b25c37"],
+  ["Scramble", "airfield", "Ansel", "Bishop", "Keller", "#43576c"],
+  ["Chalk and spray", "coast", "Rudi", "Mako", "Brandt", "#3c777e"],
+  ["Silver pass", "alpine", "Greta", "Frost", "Winter", "#67729c"],
+  ["Orchard run", "airfield", "Hans", "Mirage", "Auer", "#87673d"],
+  ["Convoy dusk", "coast", "Anton", "Anvil", "Kraus", "#9b4339"],
+  ["Glacier lake", "alpine", "Karl", "Swift", "Berg", "#497560"],
+  ["Last summit", "alpine", "Ilse", "Eclipse", "Kern", "#714373"],
+].map(([mission, terrain, first, call, last, color], i) => ({
+  mission, terrain,
+  ace: { ...ACES[i], name: `${first} "${call}" ${last}`, short: call.toUpperCase(), color },
+}));
+
+const WESTERN_FRONT = ACES.map((ace, i) => ({ ace, mission: MISSIONS[i], terrain: "front" }));
 export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 export function seededRandom(seed = 1917) {
@@ -46,28 +61,43 @@ export function seededRandom(seed = 1917) {
   };
 }
 
-export function difficulty(level) {
+export function difficulty(level, era = "wwi") {
   const rank = Math.min(Math.max(1, level), 12);
+  const pace = era === "wwii" ? 1.1 : 1;
   return {
     duration: 36 + Math.min(level, 4) * 3,
-    scrollSpeed: 115 + rank * 5,
-    enemySpeed: 150 + rank * 9,
+    scrollSpeed: (115 + rank * 5) * pace,
+    enemySpeed: (150 + rank * 9) * pace,
+    climbSpeed: 310 * pace,
+    shotSpeed: 740 * pace,
     enemyInterval: Math.max(1.05, 2.8 - rank * 0.16),
-    bulletSpeed: 205 + rank * 11,
+    bulletSpeed: (205 + rank * 11) * pace,
     balloonInterval: Math.max(3.2, 6.5 - rank * 0.3),
     aceHull: 14 + rank * 2,
     aceRecovery: Math.max(0.7, 1.65 - rank * 0.055),
   };
 }
 
-export function groundHeight(worldX) {
+export const WATERLINE = 553;
+
+export function groundHeight(worldX, terrain = "front") {
+  if (terrain === "coast") {
+    const cliff = clamp((Math.cos(worldX * 0.0036) - 0.48) * 4, 0, 1);
+    return WATERLINE - cliff * (72 + 7 * Math.sin(worldX * 0.012));
+  }
+  if (terrain === "alpine") {
+    return WATERLINE - Math.max(0, 64 * Math.sin(worldX * 0.004) + 21 * Math.cos(worldX * 0.008) + 30);
+  }
+  if (terrain === "airfield") return 526 + 8 * Math.sin(worldX * 0.003);
   return 531 + Math.sin(worldX * 0.0035) * 23 + Math.sin(worldX * 0.009) * 10;
 }
 
-export function treeAt(index) {
+export function treeAt(index, terrain = "front") {
   const variation = (Math.sin(index * 127.1 + 43.7) + 1) / 2;
   const x = index * 155 + 45;
-  return { x, ground: groundHeight(x), height: 34 + variation * 28 };
+  const ground = groundHeight(x, terrain);
+  if (terrain === "coast" || ground === WATERLINE || (terrain === "airfield" && index % 6 < 4)) return null;
+  return { x, ground, height: (34 + variation * 28) * (terrain === "alpine" ? 0.62 : 1) };
 }
 
 function overlap(a, b, xRadius, yRadius) {
@@ -75,8 +105,9 @@ function overlap(a, b, xRadius, yRadius) {
 }
 
 export class Game {
-  constructor(random = Math.random) {
+  constructor(random = Math.random, era = "wwi") {
     this.random = random;
+    this.era = era === "wwii" ? "wwii" : "wwi";
     this.level = 1;
     this.score = 0;
     this.bankedScore = 0;
@@ -91,11 +122,16 @@ export class Game {
     this.bullets = [];
     this.events = [];
     this.boss = null;
-    this.config = difficulty(1);
+    this.config = difficulty(1, this.era);
+  }
+
+  get sortie() {
+    const roster = this.era === "wwii" ? WWII : WESTERN_FRONT;
+    return roster[(this.level - 1) % roster.length];
   }
 
   get ace() {
-    return ACES[(this.level - 1) % ACES.length];
+    return this.sortie.ace;
   }
 
   newPlayer(invulnerable) {
@@ -103,7 +139,11 @@ export class Game {
   }
 
   get mission() {
-    return MISSIONS[(this.level - 1) % MISSIONS.length];
+    return this.sortie.mission;
+  }
+
+  get accuracy() {
+    return this.stats?.shots ? Math.floor(this.stats.hits * 100 / this.stats.shots) : 0;
   }
 
   get active() {
@@ -123,7 +163,9 @@ export class Game {
     } else {
       return;
     }
-    this.config = difficulty(this.level);
+    this.config = difficulty(this.level, this.era);
+    this.stats = { shots: 0, hits: 0, jams: 0, damage: 0 };
+    this.bonuses = [];
     this.score = this.bankedScore;
     this.state = "playing";
     this.paused = false;
@@ -148,11 +190,12 @@ export class Game {
 
   obstacleTop(x) {
     const worldX = x + this.scroll;
-    let top = groundHeight(worldX);
+    const { terrain } = this.sortie;
+    let top = groundHeight(worldX, terrain);
     const nearby = Math.floor(worldX / 155);
     for (let i = nearby - 1; i <= nearby + 1; i += 1) {
-      const tree = treeAt(i);
-      if (Math.abs(tree.x - worldX) < 23) {
+      const tree = treeAt(i, terrain);
+      if (tree && Math.abs(tree.x - worldX) < 23) {
         top = Math.min(top, tree.ground - tree.height + 8);
       }
     }
@@ -162,6 +205,7 @@ export class Game {
   damage(source) {
     if (this.player.invulnerable > 0 || !this.active) return false;
     this.health -= 1;
+    this.stats.damage += 1;
     this.player.invulnerable = 1.6;
     this.emit("damage", { x: this.player.x, y: this.player.y, source });
     if (this.health <= 0) {
@@ -276,6 +320,10 @@ export class Game {
 
   completeMission() {
     this.score += 1000 + this.level * 250;
+    const { jams, damage } = this.stats;
+    if (damage === 0) this.bonuses.push({ name: "Clean flight", points: 300 });
+    if (this.accuracy >= 40 && jams === 0) this.bonuses.push({ name: "Sharpshooter", points: 500 });
+    for (const bonus of this.bonuses) this.score += bonus.points;
     this.bankedScore = this.score;
     this.state = "debrief";
     this.bullets = [];
@@ -298,7 +346,7 @@ export class Game {
       this.emit("gunReady");
     }
     const vertical = Number(Boolean(input.down)) - Number(Boolean(input.up));
-    player.y = clamp(player.y + vertical * 310 * dt, 32, HEIGHT - 25);
+    player.y = clamp(player.y + vertical * this.config.climbSpeed * dt, 32, HEIGHT - 25);
     player.tilt += (vertical * 0.15 - player.tilt) * Math.min(1, dt * 12);
     const floor = this.obstacleTop(player.x) - 13;
     if (player.y > floor) {
@@ -307,13 +355,15 @@ export class Game {
     }
     if (!this.active) return;
     if (input.fire && !player.overheated && player.cooldown <= 0 && this.state !== "aceIntro") {
-      this.bullets.push({ x: player.x + 35, y: player.y, vx: 740, vy: 0, friendly: true, radius: 3 });
+      this.stats.shots += 1;
+      this.bullets.push({ x: player.x + 35, y: player.y, vx: this.config.shotSpeed, vy: 0, friendly: true, radius: 3 });
       player.cooldown = GUN.interval;
       player.coolingDelay = GUN.coolingDelay;
       player.heat = Math.min(1, player.heat + GUN.heatPerShot);
       this.emit("shot", { x: player.x + 38, y: player.y });
       if (player.heat >= 1) {
         player.overheated = true;
+        this.stats.jams += 1;
         this.emit("overheat");
       }
     }
@@ -374,6 +424,7 @@ export class Game {
         for (const enemy of this.enemies) {
           if (enemy.hp > 0 && overlap(bullet, enemy, 29, 17)) {
             enemy.hp -= 1;
+            this.stats.hits += 1;
             bullet.spent = true;
             this.emit("hit", { x: bullet.x, y: bullet.y });
             if (enemy.hp === 0) {
@@ -385,6 +436,7 @@ export class Game {
         }
         if (!bullet.spent && this.state === "boss" && overlap(bullet, this.boss, 38, 21)) {
           this.boss.hp -= 1;
+          this.stats.hits += 1;
           bullet.spent = true;
           this.emit("hit", { x: bullet.x, y: bullet.y });
           if (this.boss.hp <= 0) {

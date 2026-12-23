@@ -1,7 +1,7 @@
 [project]
 name = "ace-of-the-front"
 version = "0.1.0"
-description = "A browser-based WWI biplane arcade game about facing the aces."
+description = "A browser-based WWI and WWII arcade flight game about facing the aces."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []

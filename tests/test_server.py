@@ -12,6 +12,7 @@ import pytest
         ("/engine.mjs", "text/javascript", b"export class Game"),
         ("/game.mjs", "text/javascript", b"requestAnimationFrame(frame)"),
         ("/audio.mjs", "text/javascript", b"export class FlightAudio"),
+        ("/wwii.mjs", "text/javascript", b"export function drawMonoplane"),
     ],
 )
 def test_packaged_assets_are_served(game_url, path, mime, content):

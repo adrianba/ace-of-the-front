@@ -166,7 +166,8 @@ export class FlightAudio {
     }
     this.flying = true;
     this.startEngine();
-    if (this.engine) this.engine.source.frequency.setTargetAtTime(48 - game.player.tilt * 35, context.currentTime, 0.15);
+    const enginePitch = game.era === "wwii" ? 72 : 48;
+    if (this.engine) this.engine.source.frequency.setTargetAtTime(enginePitch - game.player.tilt * 35, context.currentTime, 0.15);
     if (!this.music) { this.nextBeat = 0; return; }
     const duel = game.state === "boss" || game.state === "aceIntro";
     const step = 60 / (duel ? 150 : 124) / 4;
