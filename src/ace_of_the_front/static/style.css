@@ -34,6 +34,22 @@ button:hover { background-color: #dfb97722; }
 button:focus-visible, canvas:focus-visible { outline: 2px solid #f6cc83; outline-offset: -3px; }
 button:disabled { opacity: 0.4; cursor: default; }
 .viewport { position: relative; aspect-ratio: 1100 / 620; overflow: hidden; background: #bdd2cc; }
+.flight-deck:fullscreen {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr);
+  border: 0;
+  border-radius: 0;
+}
+.flight-deck:fullscreen .viewport {
+  place-self: center;
+  width: auto;
+  height: min(100%, max(280px, 100vw * 620 / 1100));
+  max-width: 100%;
+  min-height: 0;
+  background: #101f24;
+}
+.flight-deck:fullscreen canvas { object-fit: contain; }
 canvas { width: 100%; height: 100%; display: block; outline: none; }
 .overlay { position: absolute; inset: 0; display: grid; place-items: center; background: #172c3261; backdrop-filter: blur(2px); padding: 20px; }
 .overlay[hidden], [hidden] { display: none !important; }

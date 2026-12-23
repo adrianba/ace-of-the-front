@@ -5,6 +5,7 @@ import { drawLandscape, drawMonoplane } from "./wwii.mjs";
 export let game = new Game(Math.random, readStorage("ace-era", "wwi"));
 const $ = (id) => document.getElementById(id);
 const canvas = $("sky");
+const deck = canvas.closest(".flight-deck");
 const ctx = canvas.getContext("2d");
 const resolution = Math.min(window.devicePixelRatio || 1, 2);
 canvas.width = WIDTH * resolution;
@@ -82,17 +83,23 @@ for (const button of document.querySelectorAll("[data-era]")) {
 }
 $("hangar").addEventListener("click", () => {
   saveBest();
+  if (document.fullscreenElement === deck) document.exitFullscreen().catch(() => {});
   briefing(game.era);
 });
 
 function launch() {
+  const starting = game.state === "briefing";
   mixer.wake();
   keys.clear();
   if (game.paused) game.togglePause();
   else game.launch();
-  canvas.focus({ preventScroll: true });
-  canvas.closest(".flight-deck")?.scrollIntoView({ block: "nearest" });
   syncUi();
+  canvas.focus({ preventScroll: true });
+  deck.scrollIntoView({ block: "nearest" });
+  if (starting && document.fullscreenEnabled && !document.fullscreenElement
+      && !window.matchMedia("(display-mode: fullscreen)").matches) {
+    deck.requestFullscreen().catch(() => { /* Continue in the window if denied. */ });
+  }
 }
 
 function pause() {

@@ -36,7 +36,9 @@ The heat instrument turns amber, then red when jammed. Ace aiming lines show
 where shots **will** go: move off the line, then line up your return fire.
 Clearing a mission repairs up to two hull points. Defeat retries the current
 mission with full hull; only score from completed missions is kept.
-The briefing remembers your last choice. Pause or finish a sortie and
+Launching a campaign requests fullscreen if your browser allows it. Press
+Escape to leave fullscreen or P to pause. The briefing remembers your last
+choice. Pause or finish a sortie and
 select **End run & choose campaign** to start over in either era. Each has
 its own browser-local best score; existing records stay with WWI. Reloading
 starts a new run.

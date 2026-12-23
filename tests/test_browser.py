@@ -4,6 +4,52 @@ from playwright.sync_api import expect
 pytestmark = pytest.mark.browser
 
 
+def test_launch_fullscreen_and_return_to_poster(page, game_url):
+    page.goto(game_url)
+    page.keyboard.press("Enter")
+    page.wait_for_function("document.fullscreenElement?.matches('.flight-deck')")
+    expect(page.locator("#sky")).to_be_in_viewport(ratio=1)
+    expect(page.locator("#pause")).to_be_in_viewport(ratio=1)
+    bounds = page.locator("#sky").bounding_box()
+    assert bounds["width"] / bounds["height"] == pytest.approx(1100 / 620, abs=0.01)
+    page.keyboard.press("p")
+    page.locator("#hangar").click()
+    page.wait_for_function("!document.fullscreenElement")
+    expect(page.locator("#campaigns")).to_be_visible()
+
+
+def test_launch_preserves_existing_fullscreen_and_handles_denial(page, game_url):
+    page.goto(game_url)
+    page.evaluate(
+        """() => {
+            document.querySelector('[data-era=wwii]').addEventListener('click',
+                () => document.documentElement.requestFullscreen(), {once: true});
+        }"""
+    )
+    page.locator("[data-era=wwii]").click()
+    page.wait_for_function("document.fullscreenElement === document.documentElement")
+    page.evaluate(
+        """() => {
+            window.requests = 0;
+            Element.prototype.requestFullscreen = async () => {
+                window.requests++;
+                throw new TypeError('denied');
+            };
+        }"""
+    )
+    page.locator("#launch").click()
+    page.keyboard.press("p")
+    page.locator("#hangar").click()
+    assert page.evaluate("document.fullscreenElement === document.documentElement")
+    assert page.evaluate("window.requests") == 0
+    page.evaluate("document.exitFullscreen()")
+    page.wait_for_function("!matchMedia('(display-mode: fullscreen)').matches")
+    page.locator("#launch").click()
+    assert page.evaluate("window.requests") == 1
+    expect(page.locator("#overlay")).to_be_hidden()
+    expect(page.locator("#sky")).to_be_visible()
+
+
 @pytest.mark.parametrize("width,height", [(1280, 720), (390, 844)])
 def test_title_posters_fit_and_launch_without_motion(page, game_url, width, height):
     page.set_viewport_size({"width": width, "height": height})
