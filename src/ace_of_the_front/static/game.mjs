@@ -104,7 +104,10 @@ function pause() {
 $("launch").addEventListener("click", launch);
 $("pause").addEventListener("click", () => { pause(); canvas.focus({ preventScroll: true }); });
 for (const channel of ["sound", "music"]) {
-  $(channel).addEventListener("click", () => { toggleAudio(channel); canvas.focus({ preventScroll: true }); });
+  $(channel).addEventListener("click", () => {
+    toggleAudio(channel);
+    (game.state === "briefing" ? $("launch") : canvas).focus({ preventScroll: true });
+  });
 }
 syncAudioButtons();
 
@@ -203,6 +206,7 @@ function syncUi() {
     lastUiState = uiState;
     const show = game.paused || !game.active;
     const selecting = game.state === "briefing";
+    document.body.classList.toggle("on-title", selecting);
     $("theatre").textContent = wwii ? "EUROPE, 1940–45" : "WESTERN FRONT, 1917";
     $("squadron").textContent = wwii ? "RAF · SPITFIRE" : "RFC · B.E. SQUADRON";
     $("campaigns").hidden = !selecting;
@@ -222,10 +226,11 @@ function syncUi() {
       for (const button of document.querySelectorAll("[data-era]")) {
         button.setAttribute("aria-pressed", String(button.dataset.era === game.era));
       }
-      $("overlay-kicker").textContent = wwii ? "ROYAL AIR FORCE / FLIGHT BRIEFING" : "ROYAL FLYING CORPS / FLIGHT BRIEFING";
-      $("overlay-title").textContent = "Ace of the Front";
+      $("overlay-kicker").textContent = "Two campaigns · Sixteen aces";
+      $("overlay-title").innerHTML = "Ace <span>of<br>the</span> Front";
+      $("overlay-title").setAttribute("aria-label", "Ace of the Front");
       const matchup = wwii ? "Spitfire vs. Messerschmitt Bf 109 · Faster pursuit" : "British biplane vs. German patrols · Classic flight";
-      $("overlay-body").textContent = `${matchup}\nFire short bursts to avoid jams. Dodge the amber lines.\nBonus: 40% hits without a jam (+500) · No damage (+300)`;
+      $("overlay-body").textContent = matchup;
       $("launch").textContent = "Take to the skies →";
       $("overlay-footnote").textContent = `ENTER TO LAUNCH · ${game.era.toUpperCase()} BEST ${best.toLocaleString()} · UNLIMITED RETRIES`;
     } else if (game.paused) {
@@ -248,6 +253,7 @@ function syncUi() {
       $("launch").textContent = "Give it another go →";
       $("overlay-footnote").textContent = "ENTER TO RETRY · FULL HULL · SAME MISSION · UNLIMITED RETRIES";
     }
+    if (!selecting) $("overlay-title").removeAttribute("aria-label");
   }
   $("level").textContent = String(game.level).padStart(2, "0");
   $("mission").textContent = game.mission;
@@ -669,6 +675,10 @@ let accumulator = 0;
 function frame(timestamp) {
   const dt = Math.min((timestamp - (previousTime ?? timestamp)) / 1000, 0.1);
   previousTime = timestamp;
+  if (game.state === "briefing") {
+    requestAnimationFrame(frame);
+    return;
+  }
   if (!game.paused) clock += dt;
   accumulator += dt;
   while (accumulator >= 1 / 120) {

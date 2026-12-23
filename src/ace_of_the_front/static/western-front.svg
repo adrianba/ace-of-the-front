@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 390">
+  <defs>
+    <linearGradient id="dawn" x2="0" y2="1">
+      <stop stop-color="#9d3932"/><stop offset=".53" stop-color="#ed9352"/><stop offset="1" stop-color="#ffdb88"/>
+    </linearGradient>
+    <linearGradient id="linen" x2=".1" y2="1">
+      <stop stop-color="#f8cf79"/><stop offset=".3" stop-color="#bd8040"/><stop offset="1" stop-color="#6f452d"/>
+    </linearGradient>
+    <pattern id="ribs" width="19" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(-14)">
+      <path d="M1 0v40" stroke="#542f25" stroke-opacity=".4" stroke-width="2"/>
+    </pattern>
+    <g id="scout" fill="#642e28">
+      <path d="M0 0h32v2H0zm1 6h30v2H1zM14 2h5v8h-5zM4 2h1v5H4zm22 0h1v5h-1z"/>
+    </g>
+    <g id="poplar" fill="#3c3530"><path d="M0 0q-13-19 0-57Q13-21 0 0"/></g>
+  </defs>
+  <path fill="url(#dawn)" d="M0 0h600v390H0z"/>
+  <circle cx="408" cy="133" r="110" fill="#ffbf67" opacity=".33"/>
+  <circle cx="408" cy="133" r="88" fill="#ffe6a2"/>
+  <g fill="#ffd48b" opacity=".54">
+    <path d="M0 74q25-15 58-12 20-33 70-12l61 6 63 14-140-1-35 8L0 81zM0 92l185-7-69 9z"/>
+    <path d="M600 109q-28-13-62-8-21-17-46-5l-77 17 119-2 66 7zM600 126l-122-6 66 9z"/>
+    <path d="M0 216l146-17-70 17 77 2L0 230zm600-45-126 20 126-5z"/>
+  </g>
+  <g fill="#843d32" opacity=".7">
+    <path d="M0 0h280L150 10l-40 10L0 34zm600 0H480l-44 11 164-4zM0 148l198-35L0 138z"/>
+  </g>
+  <use href="#scout" transform="translate(54 113) rotate(-12) scale(1.2)"/>
+  <use href="#scout" transform="translate(103 91) rotate(-12) scale(.83)"/>
+  <use href="#scout" transform="translate(495 68) rotate(14) scale(.85)"/>
+  <path fill="#bc6440" d="M0 264l83-14 71 5 155-23 95 11 132-19 64 3v163H0z"/>
+  <g fill="#714134">
+    <path d="M0 259l36-1 9-7 14 7h18v-19l7-27 7 27v11l28 8 20 2 18-15 21 12 127 8 111-28 184 13v140H0z"/>
+    <path d="M487 244v-24h9v23zm22 0v-34h6v34zm-48-6 10-9 11 9z"/>
+  </g>
+  <path fill="#503931" d="M0 278l167-16 96 19 94-19 243-10v138H0z"/>
+  <path d="M0 313l214-41 20 3-134 52zm600-50-169 19-49-5 137-15z" fill="#b4673b"/>
+  <use href="#poplar" transform="translate(22 310) scale(1.4)"/>
+  <use href="#poplar" transform="translate(50 304)"/>
+  <use href="#poplar" transform="translate(568 296) scale(1.4)"/>
+  <use href="#poplar" transform="translate(589 295)"/>
+  <g transform="translate(-5 20) rotate(-12 300 152)" stroke="#24282a" stroke-width="3" stroke-linejoin="round">
+    <!-- Far wings and undercarriage -->
+    <path fill="#62442e" d="M326 170l161-36 68 8-135 40-93 7z"/>
+    <path fill="#d89548" d="M342 173l149-35 53 6-133 35z" stroke="none"/>
+    <path d="M338 174l24 50 41-45m-27-3 38 39 9-43m-61 52 52-9" fill="none" stroke-width="5"/>
+    <g fill="#24282a">
+      <ellipse cx="413" cy="216" rx="11" ry="16"/><ellipse cx="362" cy="224" rx="14" ry="18"/>
+    </g>
+    <ellipse cx="362" cy="224" rx="8" ry="11" fill="#b48249"/>
+    <path d="M460 138l10-67m52 65 22-70m-74 7 52 63m-62 2 84-72" fill="none"/>
+    <!-- Rudder, pilot, fuselage and brass cowling -->
+    <path fill="#b74632" d="M94 147l-12-51q30-5 45 18l22 32z"/>
+    <path fill="#f2dab0" stroke="none" d="M96 98l10 46 15-1-10-39z"/>
+    <path fill="#284553" stroke="none" d="M85 98l10 47 10-1-10-46z"/>
+    <path fill="#222a2d" d="M272 132q9-16 31-14l23 10 31-7-4 22h-81z"/>
+    <path fill="#825137" d="M289 125q-6-27 14-29 15 0 17 13l-3 14z"/>
+    <path fill="#ffe0a0" d="M301 106l20-1-1 9-16 1z"/>
+    <path fill="#ad3830" stroke="none" d="M291 121l-57-15-37 8 37-2 53 17z"/>
+    <path fill="#56533a" d="M77 143l197-20 43 10 24-10 68-3 34 15-1 36-42 16-70 2-94-15-145-17z"/>
+    <path fill="#303731" stroke="none" d="M88 151l192 1 111 15 46-11-5 16-28 12-68 3-99-15-141-17z"/>
+    <path fill="#e5ac56" stroke="none" d="M93 143l182-18 43 11 24-11 60-3-36 7-47 12-49-11z"/>
+    <path fill="#d9aa62" d="M398 120l35 2q22 13 7 55l-40 9q14-39-2-66z"/>
+    <path fill="#684737" d="M431 123q22 17 5 55l-15 4q17-37-4-61z"/>
+    <path d="M348 121l8-7h67v5zm-9-4v-15l11 13" fill="#2e3634"/>
+    <path fill="#977340" d="M81 148l-39 13q-7 6 12 7l84-14-6-7z"/>
+    <g stroke="none">
+      <circle cx="213" cy="149" r="21" fill="#20394b"/><circle cx="213" cy="149" r="14" fill="#f9e3b7"/><circle cx="213" cy="149" r="7" fill="#b34131"/>
+      <path fill="#f9e3b7" d="M153 138h19v4h-13v6h10v4h-10v8h-6z"/>
+    </g>
+    <!-- Foreground wing, rigging and propeller -->
+    <path fill="url(#linen)" d="M330 161l61 6-211 52q-10 2-27-2l-51-14z"/>
+    <path fill="url(#ribs)" stroke="none" d="M330 161l61 6-211 52-78-16z"/>
+    <path d="M131 199l-8-106m65 113 17-110m86 73-5-92m43 87 19-89" stroke-width="5" fill="none"/>
+    <path d="M131 199l74-103m-82-3 65 113m17-110 86 73m-3-91-100 128m103-37 57-94" stroke-width="1.5" fill="none"/>
+    <path fill="url(#linen)" d="M71 95L445 62l101 6q23 2 10 9L183 113q-17 2-43-2L71 101z"/>
+    <path fill="url(#ribs)" stroke="none" d="M73 96l372-34 110 8-376 41z"/>
+    <path d="M76 96l366-33 100 6" fill="none" stroke="#ffe09a" stroke-width="3"/>
+    <ellipse cx="455" cy="151" rx="14" ry="85" fill="#ffeabc" opacity=".23" stroke="#fce2a8"/>
+    <path d="M454 150q-15-65 3-81l2 81q17 65-3 81z" fill="#4a342a" stroke="none"/>
+    <path fill="#c68943" d="M441 141l20 4 7 7-9 6-18 1z"/>
+  </g>
+</svg>

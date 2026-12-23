@@ -4,6 +4,26 @@ from playwright.sync_api import expect
 pytestmark = pytest.mark.browser
 
 
+@pytest.mark.parametrize("width,height", [(1280, 720), (390, 844)])
+def test_title_posters_fit_and_launch_without_motion(page, game_url, width, height):
+    page.set_viewport_size({"width": width, "height": height})
+    page.emulate_media(reduced_motion="reduce")
+    page.goto(game_url)
+    expect(page.locator("#sky")).to_be_hidden()
+    expect(page.locator("#campaigns")).to_have_css("animation-name", "none")
+    for era in ["wwi", "wwii"]:
+        poster = page.locator(f"[data-era={era}]")
+        expect(poster).to_be_in_viewport(ratio=1)
+        assert poster.locator("img").evaluate("img => img.naturalWidth > 0")
+        poster.click()
+        expect(poster).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#launch")).to_be_in_viewport(ratio=1)
+    page.keyboard.press("Enter")
+    expect(page.locator("#campaigns")).to_be_hidden()
+    expect(page.locator("#sky")).to_be_visible()
+    expect(page.locator("#mission")).to_have_text("Channel watch")
+
+
 def test_campaign_selection_terrain_and_separate_records(page, game_url, tmp_path):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))

@@ -9,6 +9,9 @@ import pytest
     [
         ("/", "text/html", b"Ace of the Front"),
         ("/style.css", "text/css", b".flight-deck"),
+        ("/launch.css", "text/css", b".on-title"),
+        ("/western-front.svg", "image/svg+xml", b"<svg"),
+        ("/channel.svg", "image/svg+xml", b"<svg"),
         ("/engine.mjs", "text/javascript", b"export class Game"),
         ("/game.mjs", "text/javascript", b"requestAnimationFrame(frame)"),
         ("/audio.mjs", "text/javascript", b"export class FlightAudio"),

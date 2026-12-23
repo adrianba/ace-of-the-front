@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 390">
+  <defs>
+    <linearGradient id="sky" x2=".18" y2="1">
+      <stop stop-color="#183e59"/><stop offset=".54" stop-color="#629da8"/><stop offset="1" stop-color="#f7dcac"/>
+    </linearGradient>
+    <linearGradient id="body" x2="0" y2="1">
+      <stop stop-color="#a3a477"/><stop offset=".5" stop-color="#596b58"/><stop offset="1" stop-color="#223c40"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".6" y2="1">
+      <stop stop-color="#ffefb7"/><stop offset=".6" stop-color="#78acaf"/><stop offset="1" stop-color="#254456"/>
+    </linearGradient>
+    <g id="escort" fill="#294656">
+      <path d="M0 4l10-2L21-9h5L19 2l15 1 6-4h3l-3 5 2 4-4-1-5-2-15 1-8 10H4l6-10z"/>
+    </g>
+    <g id="roundel">
+      <circle r="25" fill="#ecc555"/><circle r="21" fill="#1a344d"/><circle r="14" fill="#f3e4c2"/><circle r="8" fill="#b64434"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h600v390H0z"/>
+  <circle cx="135" cy="128" r="93" fill="#f3dfac" opacity=".18"/>
+  <circle cx="135" cy="128" r="70" fill="#fae7be"/>
+  <g fill="#e5edda" opacity=".6">
+    <path d="M0 95q29-15 55-8 22-28 66-5l105 14-125-2-30 6-71 3zm0 17 157-9-36 10z"/>
+    <path d="M600 148q-20-12-43-6-45-26-75 0l-98 15 133-1 83 7zm0 33-113-15 50 14z"/>
+    <path d="M0 175l147 15-99-3-48 5zm600-99-159 21 95-5 64-11z"/>
+  </g>
+  <g fill="#e6ead7" opacity=".55">
+    <path d="M513 0L239 122 507 0zm23 0L253 124 531 0zM600 27L401 85l199-62z"/>
+  </g>
+  <use href="#escort" transform="translate(409 69) rotate(-13)"/>
+  <use href="#escort" transform="translate(478 50) rotate(-13) scale(.7)"/>
+  <use href="#escort" transform="translate(514 83) rotate(-8) scale(.84)"/>
+  <path fill="#e6d1aa" d="M0 240l60-13 142 25 106-15 129 6 163-35v102H0z"/>
+  <path fill="#315e6c" d="M0 252h600v138H0z"/>
+  <path fill="#83b0ac" d="M0 258l184-2-74 6 165 7-257 6 96-9L0 264zm295 23 305-20v11zm-91 7-204 8v-6z"/>
+  <path fill="#ecdfc2" d="M600 190l-92 6-39 21-59 1-51 24-13 18 68 2 55-9-13 26-48 13 192-6z"/>
+  <path fill="#acb3a0" d="M600 204l-34 69-3-58-29 40-8-39-32 53 12-71zm-189 19-14 34-23 1 6-21z"/>
+  <path fill="#506951" d="M600 185l-94 7-39 21-57 1-54 28 42-8 14-11 66 1 37-17 85-5z"/>
+  <path fill="#233e46" d="M600 268l-124 14-20 14-121 16-99 78h364z"/>
+  <g fill="#213d49">
+    <path d="M26 248h91l-13 9H37zm19 0v-8h21v-9h7v9h8v8zm43-2v-23h2v23z"/>
+    <path d="M200 267h117l-23 11h-81zm21 0v-11h23v-16h9v15h11v12zm57 0v-36h2v36zm-9-28h20v2h-20z"/>
+  </g>
+  <g transform="rotate(11 300 144)" stroke="#152d35" stroke-width="3" stroke-linejoin="round">
+    <!-- Climbing turn, the far elliptical wing above the fuselage -->
+    <path fill="#384c42" d="M188 146Q211 56 275 25q45-20 80-11 21 8 6 30l-68 99z"/>
+    <path fill="#897950" stroke="none" d="M206 106q29-64 90-86l47-6q-45 22-42 49t-41 29l-28 23z"/>
+    <path d="M220 84l97 22m-72-55 94 21m-24-50-69 105" stroke-width="1" fill="none" opacity=".8"/>
+    <g transform="translate(295 47) skewX(-25) scale(1 .7)" stroke="none">
+      <circle r="27" fill="#20394f"/><circle r="11" fill="#bb4130"/>
+    </g>
+    <path d="M241 53l-6-6m-1 16-6-6m-1 17-5-5" fill="none"/>
+    <!-- Tail and canopy -->
+    <path fill="#556451" d="M421 150q48-16 70-57 22-12 34 12 9 24-10 57z"/>
+    <path fill="#263c51" stroke="none" d="M493 95l13-2 2 40-14 4z"/>
+    <path fill="#f3e8c6" stroke="none" d="M483 108l11-13 1 42-11 1z"/>
+    <path fill="#b44533" stroke="none" d="M474 118l10-12 1 33-12 1z"/>
+    <path d="M429 147l100-21q30-4 34 4l-51 28z" fill="#364f46"/>
+    <path fill="url(#glass)" d="M203 135l29-31q32-11 61 4l36 31z"/>
+    <path d="M245 129l6-9q-3-17 11-15l8 10 4 16z" fill="#263b3e"/>
+    <path d="M233 104l8 28m45-25 3 25m-3-24 25 23m-5-3 8-47 3 51" fill="none" stroke-width="4"/>
+    <path d="M314 83l181 14" stroke-width="1"/>
+    <!-- Cowling, camouflage, squadron markings -->
+    <path fill="url(#body)" d="M91 134q57-14 127-10l65 5 79 6 152 9 15 10-10 7-139 13-109 19-91-4-59-8-28-13z"/>
+    <path fill="#967a50" stroke="none" d="M117 132q51-9 89-5l-19 16 27 37-37-3-36-33zm161-1 77 6-16 14 15 18-66 10 8-22zm140 10 48 3-12 15-25 6z"/>
+    <path fill="#adc5be" stroke="none" d="M103 164l83 10 118 4 209-22-81 12-60 5-99 18-94-4-58-8z"/>
+    <path fill="#31484b" d="M160 183l64 6-14 13-37-5z"/>
+    <path d="M130 132q45-7 88-6l119 10" stroke="#eed299" fill="none"/>
+    <path d="M99 135l10 39 11 4-9-46z" fill="#e6bf59"/>
+    <g stroke="none">
+      <use href="#roundel" transform="translate(366 154) scale(.82)"/>
+      <path fill="#f0dfb4" d="M391 145h17v4h-11v5h9v4h-9v8h-6zm-74 0h17v5h-12v5h10v5h-10v6h12v5h-17z"/>
+      <path fill="#253a3b" d="M138 142h11l-5 7h-10zm13 0h11l-5 7h-10zm13 0h11l-5 7h-10zm13 0h11l-5 7h-10zm13 0h11l-5 7h-10zm13 0h11l-5 7h-10z"/>
+    </g>
+    <!-- Near wing -->
+    <path fill="#687353" d="M180 164q24-6 110 3l33 7q-67 82-152 100-54 9-92-12-19-13 8-36z"/>
+    <path fill="#957b52" stroke="none" d="M182 165q25-4 67 1l-25 21q-20 21-52 15l-64 11zm68 71q-27 24-83 37l-51-2q81-13 76-38l23-16z"/>
+    <path d="M118 266q90 13 192-90m-167 20 118 35m-157-9 102 39m7-97-93 79" fill="none" stroke-width="1.5" opacity=".65"/>
+    <path d="M182 165l-94 62q-21 17-11 29" stroke="#eed483" fill="none"/>
+    <g transform="translate(150 238) skewX(-31) scale(1 .65)" stroke="none">
+      <circle r="34" fill="#1d394e"/><circle r="14" fill="#b63e2e"/>
+    </g>
+    <path d="M130 198l-18-2m7 9-17-2m8 10-19-3" fill="none"/>
+    <ellipse cx="88" cy="151" rx="19" ry="102" fill="#d1e7db" stroke="#fff1cb" opacity=".21"/>
+    <path d="M88 148q-11-94 4-98l1 97q8 100-9 106z" fill="#213b43" stroke="none"/>
+    <path fill="#e3b864" d="M96 135q-22 0-35 17 12 14 35 14z"/>
+    <path fill="#b24e32" stroke="none" d="M79 140l-2 20-14-8z"/>
+  </g>
+</svg>

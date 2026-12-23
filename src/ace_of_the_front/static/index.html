@@ -8,9 +8,10 @@
   <title>Ace of the Front</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23172a2c'/%3E%3Cpath d='M4 13h24v4H4zM14 4h4v24h-4z' fill='%23e4b96c'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/launch.css">
   <script type="module" src="/game.mjs"></script>
 </head>
-<body>
+<body class="on-title">
   <main>
     <header class="masthead">
       <div class="brand"><span class="roundel" aria-hidden="true"></span><span>FIELD NOTES <b>/</b> <span id="theatre"></span></span></div>
@@ -36,13 +37,24 @@
         </canvas>
         <div id="overlay" class="overlay">
           <div class="briefing-card">
-            <p id="overlay-kicker" class="eyebrow">ROYAL FLYING CORPS / FLIGHT BRIEFING</p>
+            <p id="overlay-kicker" class="eyebrow">TWO CAMPAIGNS / SIXTEEN ACES</p>
             <h2 id="overlay-title">Ace of the Front</h2>
             <div id="campaigns" role="group" aria-label="Choose campaign">
-              <button data-era="wwi" class="small-button">1 · WWI / Biplane</button>
-              <button data-era="wwii" class="small-button">2 · WWII / Spitfire</button>
+              <button data-era="wwi" aria-label="1 · WWI / Biplane">
+                <img src="/western-front.svg" alt="">
+                <span class="era-label"><span class="era-date">1917 &nbsp; / &nbsp; WWI</span>
+                  <strong>Western Front</strong><span class="aircraft">Royal Flying Corps · Biplane</span></span>
+                <span class="era-key">1</span>
+              </button>
+              <button data-era="wwii" aria-label="2 · WWII / Spitfire">
+                <img src="/channel.svg" alt="">
+                <span class="era-label"><span class="era-date">1940–45 &nbsp; / &nbsp; WWII</span>
+                  <strong>European Skies</strong><span class="aircraft">Royal Air Force · Spitfire</span></span>
+                <span class="era-key">2</span>
+              </button>
             </div>
             <p id="overlay-body"></p>
+            <p id="flight-tip">Dodge the amber lines. Earn +500 for 40% hits without a jam and +300 for taking no damage.</p>
             <p id="report" hidden></p>
             <div id="briefing-controls" class="briefing-controls"><span><kbd>↑</kbd> <kbd>↓</kbd> ALTITUDE</span><span><kbd>SPACE</kbd> BURST FIRE</span></div>
             <button id="launch" class="launch-button">Take to the skies <span>→</span></button>
