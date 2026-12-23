@@ -17,11 +17,15 @@ hits, surprise instant kills, or historical knowledge required.
 ## Moment to moment
 
 - The world scrolls left; your plane stays toward the left of the screen.
-  Up/down or W/S change altitude. Hold Space to fire forward.
+  Up/down or W/S change altitude. Space fires forward; use short bursts.
 - Fight ordinary aircraft while choosing a safe corridor between balloons
   above and hills and trees below. Balloon cables are decorative in this
   prototype; only balloon bodies collide.
-- Shots are unlimited. Staying lined up scores hits, but staying still makes
+- Ammunition is unlimited, but gun heat is not. Eight continuous rounds jam
+  the gun. Normal cooling is twice as fast as clearing a jam; easing off
+  before overheating sustains more fire than holding the trigger. A visible
+  heat gauge and distinct overheat/ready sounds make the tradeoff legible.
+  Staying lined up scores hits, but staying still makes
   you an easy target. Your aircraft has five hull points, a short grace
   period after damage, and a clear damage flash.
 - Patrols last roughly 40–50 seconds. A warning introduces the ace; escorts,
@@ -30,7 +34,7 @@ hits, surprise instant kills, or historical knowledge required.
   launch the next mission. On defeat, immediately retry the same mission
   with full hull and your previously banked score.
 
-## First four missions
+## Eight rival aces
 
 | Mission | Patrol lesson | Fictional ace | Signature |
 | --- | --- | --- | --- |
@@ -38,11 +42,19 @@ hits, surprise instant kills, or historical knowledge required.
 | 2. Balloon alley | Tighter gaps and tougher patrols | Emil “Rook” Adler | Three-shot fan; move through the openings |
 | 3. Low country | Faster escorts and more terrain pressure | Kurt “Viper” Falk | A locked-direction burst; dodge once, hold your nerve |
 | 4. The red horizon | Combine everything learned | The Crimson Baron | Alternates aimed volleys and broad fans |
+| 5. Ghost patrol | Knowing when to hold and when to break | Lukas “Wraith” Nebel | Brackets leave a central gap, then an aimed shot punishes camping |
+| 6. Iron thunder | Holding a safe opening | Bruno “Hammer” Stein | Two slower three-shot fans on the same locked lines |
+| 7. On a wing | Reading attack order | Felix “Lark” Vogel | A five-lane sweep fires sequentially |
+| 8. Eye of the storm | Cool guns and careful positioning | Ada “Tempest” Sturm | Cycles brackets, bursts, and wide fans |
 
-After mission four, repeat the roster as veteran sorties with higher pressure.
+After mission eight, repeat the roster as veteran sorties with higher pressure.
 Spawn rates, shot speed, enemy durability, and ace health scale with mission,
 but speed and density are capped to retain readable, survivable play. Ace
 health has a second-half enrage: shorter recovery, not an unannounced new rule.
+Hull is tuned for the lower sustained fire rate rather than prolonged
+bullet-sponge encounters. Wraith climbs sharply, Hammer flies deliberately,
+Lark swoops rapidly, and Tempest covers a broad altitude range. Each sortie
+has its own sky palette; the artwork never changes terrain hitboxes.
 
 ## Ace encounter grammar
 
@@ -56,6 +68,8 @@ Movement profiles differ as well as weapon patterns. Higher-tier aces move
 farther and faster vertically. There is always room above the terrain and
 below the balloon belt to evade. Hitboxes are intentionally smaller than
 the plane illustrations.
+Movement phase freezes with each tell and burst, so the ace resumes its
+flight path continuously rather than jumping past the return-fire window.
 
 ## Rewards and difficulty
 
@@ -71,9 +85,16 @@ starts from mission one on page reload; only the best score is persisted.
 
 ## Prototype boundary
 
-Included: keyboard play, synthesized placeholder sound, vector silhouettes,
-four ace patterns, endless capped progression, scoring, hull, repairs,
+Included: keyboard play, layered synthesized gunfire, impacts and explosions,
+a quiet pitch-responsive engine, original arcade music with bass and drums,
+eight aces, heat-limited gunnery, detailed vector aircraft, parallax villages
+and fields, exhaust and damage smoke, endless capped progression, scoring, hull, repairs,
 retry, pause, automatic pause on focus loss, and local best score.
+Music defaults on after launch; N toggles music and M toggles effects/engine
+independently. Both settings persist locally. Flight audio stops on pause,
+focus loss, and debrief; victory/defeat cues can finish. No audio context is
+created before interaction, and unavailable audio never blocks gameplay.
+Reduced-motion preferences limit particles; no camera shake is required.
 
 Not yet: touch controls, authentic aircraft art or audio, historical aces,
 campaign saves, gamepad support, upgrades, cloud services, or multiplayer.
@@ -97,5 +118,8 @@ CDNs, runtime libraries, or internet connection are required after setup.
 Can a new pilot understand the first ace's tell after one attempt? Does
 moving for a firing line feel worth the risk? Are deaths attributable to a
 visible threat? Tune patrol length, warning time, and ace recovery before
-investing in final assets. The next design milestone is playtesting all four
-duels, then adding mission variety rather than more controls.
+investing in final assets. Automated pilots exercise the eight-mission
+campaign with bounded retries, and a stationary held trigger loses the
+opening patrol across the regression seeds. Human playtesting should focus
+on whether heat management feels rewarding, whether the later sweeps are
+readable, and whether music leaves enough room for warning sounds.

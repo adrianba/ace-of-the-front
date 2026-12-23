@@ -2,6 +2,21 @@ export const WIDTH = 1100;
 export const HEIGHT = 620;
 export const MAX_HULL = 5;
 export const REPAIR_HULL = 2;
+export const GUN = Object.freeze({ interval: 0.18, heatPerShot: 0.14, cooling: 0.48, jamCooling: 0.24, coolingDelay: 0.24, unlockHeat: 0.22 });
+const ATTACKS = {
+  aim: { offsets: [0] },
+  fan: { offsets: [-0.25, 0, 0.25] },
+  wide: { offsets: [-0.48, -0.24, 0, 0.24, 0.48] },
+  burst: { offsets: [0], repeats: [0.2, 0.4] },
+  bracket: { offsets: [-0.12, 0.12] },
+  hammer: { offsets: [-0.32, 0, 0.32], repeats: [0.32], windup: 1.2, speedBoost: -25 },
+  sweep: { offsets: [-0.48, -0.24, 0, 0.24, 0.48], spacing: 0.16 },
+};
+const ATTACK_CYCLES = {
+  mixed: ["wide", "aim"],
+  bracket: ["bracket", "aim"],
+  tempest: ["bracket", "burst", "wide"],
+};
 
 export function repairNote(health) {
   const missing = MAX_HULL - health;
@@ -15,9 +30,13 @@ export const ACES = [
   { name: 'Emil "Rook" Adler', short: "ROOK", tell: "A three-shot fan. Find the space between.", pattern: "fan", color: "#6d7885" },
   { name: 'Kurt "Viper" Falk', short: "VIPER", tell: "Three shots on one line. Dodge, then hold your nerve.", pattern: "burst", color: "#72835b" },
   { name: "The Crimson Baron", short: "BARON", tell: "Wide fans and aimed volleys. Read every wind-up.", pattern: "mixed", color: "#af3c36" },
+  { name: 'Lukas "Wraith" Nebel', short: "WRAITH", tell: "Twin lanes, then a centre shot. Hold the gap, then break.", pattern: "bracket", color: "#637e91", tempo: 1.15, climb: 110 },
+  { name: 'Bruno "Hammer" Stein', short: "HAMMER", tell: "A heavy double fan. Find a gap and stay there.", pattern: "hammer", color: "#8f7146", tempo: 0.55, climb: 90 },
+  { name: 'Felix "Lark" Vogel', short: "LARK", tell: "Five lanes fire in sequence. Watch the amber sweep.", pattern: "sweep", color: "#427e78", tempo: 1.6, climb: 130 },
+  { name: 'Ada "Tempest" Sturm', short: "TEMPEST", tell: "Brackets, bursts, wide fans. Keep a cool gun.", pattern: "tempest", color: "#845c8c", tempo: 1.3, climb: 145 },
 ];
 
-export const MISSIONS = ["First light", "Balloon alley", "Low country", "The red horizon"];
+export const MISSIONS = ["First light", "Balloon alley", "Low country", "The red horizon", "Ghost patrol", "Iron thunder", "On a wing", "Eye of the storm"];
 export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 export function seededRandom(seed = 1917) {
@@ -36,7 +55,7 @@ export function difficulty(level) {
     enemyInterval: Math.max(1.05, 2.8 - rank * 0.16),
     bulletSpeed: 205 + rank * 11,
     balloonInterval: Math.max(3.2, 6.5 - rank * 0.3),
-    aceHull: 19 + rank * 4,
+    aceHull: 14 + rank * 2,
     aceRecovery: Math.max(0.7, 1.65 - rank * 0.055),
   };
 }
@@ -66,7 +85,7 @@ export class Game {
     this.paused = false;
     this.scroll = 0;
     this.time = 0;
-    this.player = { x: 180, y: 310, invulnerable: 0, cooldown: 0, tilt: 0 };
+    this.player = this.newPlayer(0);
     this.enemies = [];
     this.balloons = [];
     this.bullets = [];
@@ -77,6 +96,10 @@ export class Game {
 
   get ace() {
     return ACES[(this.level - 1) % ACES.length];
+  }
+
+  newPlayer(invulnerable) {
+    return { x: 180, y: 310, invulnerable, cooldown: 0, tilt: 0, heat: 0, coolingDelay: 0, overheated: false };
   }
 
   get mission() {
@@ -106,7 +129,7 @@ export class Game {
     this.paused = false;
     this.time = 0;
     this.scroll = 0;
-    this.player = { x: 180, y: 310, invulnerable: 1.2, cooldown: 0, tilt: 0 };
+    this.player = this.newPlayer(1.2);
     this.enemies = [];
     this.balloons = [];
     this.bullets = [];
@@ -181,7 +204,7 @@ export class Game {
     this.balloons = [];
     this.bullets = [];
     this.boss = {
-      x: WIDTH + 80, y: 300, age: 0,
+      x: WIDTH + 80, y: 295, age: 0, movementTime: 0,
       hp: this.config.aceHull, maxHp: this.config.aceHull,
       cooldown: 1.3, warning: null, bursts: [], attackCount: 0, enraged: false,
     };
@@ -191,17 +214,16 @@ export class Game {
 
   prepareAttack() {
     const boss = this.boss;
-    const kind = this.ace.pattern === "mixed"
-      ? (boss.attackCount % 2 === 0 ? "wide" : "aim")
-      : this.ace.pattern;
-    const angle = Math.atan2(this.player.y - boss.y, this.player.x - boss.x);
-    const offsets = kind === "fan" ? [-0.25, 0, 0.25]
-      : kind === "wide" ? [-0.48, -0.24, 0, 0.24, 0.48] : [0];
+    const cycle = ATTACK_CYCLES[this.ace.pattern];
+    const kind = cycle ? cycle[boss.attackCount % cycle.length] : this.ace.pattern;
+    const attack = ATTACKS[kind];
+    const angle = Math.atan2(this.player.y - boss.y, this.player.x - (boss.x - 35));
+    const duration = attack.windup ?? 0.95;
     // Freeze the muzzle and trajectory during the tell: a warning is a promise.
     boss.warning = {
       x: boss.x - 35, y: boss.y, kind,
-      angles: offsets.map((offset) => angle + offset),
-      remaining: 0.95, duration: 0.95,
+      angles: attack.offsets.map((offset) => angle + offset),
+      remaining: duration, duration,
     };
     boss.attackCount += 1;
     this.emit("warning");
@@ -213,13 +235,14 @@ export class Game {
     boss.enraged = boss.hp <= boss.maxHp / 2;
     if (!boss.warning && boss.bursts.length === 0) {
       const rank = Math.min(this.level, 8);
-      boss.y = 295 + Math.sin(boss.age * (0.65 + rank * 0.07)) * (65 + rank * 9);
-      boss.x = 865 + Math.sin(boss.age * 0.42) * 48;
+      boss.movementTime += dt;
+      boss.y = 295 + Math.sin(boss.movementTime * (this.ace.tempo ?? 0.65 + rank * 0.07)) * (this.ace.climb ?? 65 + rank * 9);
+      boss.x = 865 + Math.sin(boss.movementTime * 0.42) * 48;
     }
     for (const burst of boss.bursts) {
       burst.delay -= dt;
       if (burst.delay <= 0) {
-        this.aimedBullet(burst.x, burst.y, burst.angle, this.config.bulletSpeed + 30, true);
+        this.aimedBullet(burst.x, burst.y, burst.angle, burst.speed, true);
         burst.fired = true;
         this.emit("enemyShot", { x: burst.x, y: burst.y });
       }
@@ -229,12 +252,16 @@ export class Game {
       const warning = boss.warning;
       warning.remaining -= dt;
       if (warning.remaining <= 0) {
-        for (const angle of warning.angles) {
-          this.aimedBullet(warning.x, warning.y, angle, this.config.bulletSpeed + 30, true);
-          if (warning.kind === "burst") {
-            for (const delay of [0.2, 0.4]) {
-              boss.bursts.push({ x: warning.x, y: warning.y, angle, delay });
-            }
+        const attack = ATTACKS[warning.kind];
+        const speed = this.config.bulletSpeed + (attack.speedBoost ?? 30);
+        for (const [index, angle] of warning.angles.entries()) {
+          if (attack.spacing && index > 0) {
+            boss.bursts.push({ x: warning.x, y: warning.y, angle, delay: index * attack.spacing, speed });
+          } else {
+            this.aimedBullet(warning.x, warning.y, angle, speed, true);
+          }
+          for (const delay of attack.repeats ?? []) {
+            boss.bursts.push({ x: warning.x, y: warning.y, angle, delay, speed });
           }
         }
         this.emit("enemyShot", { x: warning.x, y: warning.y });
@@ -262,6 +289,14 @@ export class Game {
     this.scroll += this.config.scrollSpeed * dt;
     player.invulnerable = Math.max(0, player.invulnerable - dt);
     player.cooldown = Math.max(0, player.cooldown - dt);
+    player.coolingDelay = Math.max(0, player.coolingDelay - dt);
+    if (player.coolingDelay <= 0 || player.overheated) {
+      player.heat = Math.max(0, player.heat - (player.overheated ? GUN.jamCooling : GUN.cooling) * dt);
+    }
+    if (player.overheated && player.heat <= GUN.unlockHeat) {
+      player.overheated = false;
+      this.emit("gunReady");
+    }
     const vertical = Number(Boolean(input.down)) - Number(Boolean(input.up));
     player.y = clamp(player.y + vertical * 310 * dt, 32, HEIGHT - 25);
     player.tilt += (vertical * 0.15 - player.tilt) * Math.min(1, dt * 12);
@@ -271,10 +306,16 @@ export class Game {
       this.damage("terrain");
     }
     if (!this.active) return;
-    if (input.fire && player.cooldown <= 0 && this.state !== "aceIntro") {
+    if (input.fire && !player.overheated && player.cooldown <= 0 && this.state !== "aceIntro") {
       this.bullets.push({ x: player.x + 35, y: player.y, vx: 740, vy: 0, friendly: true, radius: 3 });
-      player.cooldown = 0.16;
+      player.cooldown = GUN.interval;
+      player.coolingDelay = GUN.coolingDelay;
+      player.heat = Math.min(1, player.heat + GUN.heatPerShot);
       this.emit("shot", { x: player.x + 38, y: player.y });
+      if (player.heat >= 1) {
+        player.overheated = true;
+        this.emit("overheat");
+      }
     }
     if (this.state === "playing") {
       this.time += dt;

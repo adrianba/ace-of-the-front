@@ -96,3 +96,130 @@ def test_ace_arrival_victory_retry_and_best_score(page, game_url, tmp_path):
     expect(page.locator("#best")).to_have_text("001250")
     expect(page.locator("#level")).to_have_text("01")
     assert errors == []
+
+
+def test_music_effects_heat_and_pause_lifecycle(page, game_url):
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(game_url)
+    assert page.evaluate("() => import('/game.mjs').then(({mixer}) => !mixer.context)")
+    page.keyboard.press("Enter")
+    page.wait_for_function(
+        """() => import('/game.mjs').then(({mixer}) =>
+            mixer.context?.state === 'running' && mixer.musicNodes.size > 0
+            && Boolean(mixer.engine))"""
+    )
+    page.get_by_role("button", name="SOUND ON", exact=True).click()
+    page.wait_for_function(
+        """() => import('/game.mjs').then(({mixer}) =>
+            !mixer.engine && mixer.musicNodes.size > 0 && !mixer.sound)"""
+    )
+    peak = page.evaluate(
+        """async () => {
+            const {mixer} = await import('/game.mjs');
+            const analyser = mixer.context.createAnalyser();
+            mixer.musicBus.connect(analyser);
+            const samples = new Float32Array(analyser.fftSize);
+            let peak = 0;
+            for (let i = 0; i < 12; i++) {
+                await new Promise(resolve => setTimeout(resolve, 25));
+                analyser.getFloatTimeDomainData(samples);
+                for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
+            }
+            mixer.musicBus.disconnect(analyser);
+            analyser.disconnect();
+            return peak;
+        }"""
+    )
+    assert 0.001 < peak < 0.9
+    page.keyboard.down("Space")
+    expect(page.locator("#gun-status")).to_have_text("JAMMED / COOLING")
+    page.keyboard.up("Space")
+    expect(page.locator("#gun-instrument")).to_have_class("gun-instrument hot jammed")
+    page.keyboard.press("p")
+    heat = page.locator("#gun-heat").get_attribute("value")
+    assert page.evaluate(
+        """() => import('/game.mjs').then(({mixer}) =>
+            !mixer.engine && mixer.musicNodes.size === 0 && mixer.nodes.size === 0)"""
+    )
+    page.wait_for_timeout(250)
+    expect(page.locator("#gun-heat")).to_have_attribute("value", heat)
+    page.keyboard.press("p")
+    page.wait_for_function(
+        "() => import('/game.mjs').then(({mixer}) => mixer.musicNodes.size > 0)"
+    )
+    page.keyboard.press("n")
+    expect(page.get_by_role("button", name="MUSIC OFF")).to_have_attribute(
+        "aria-pressed", "false"
+    )
+    page.keyboard.press("m")
+    page.wait_for_function(
+        """() => import('/game.mjs').then(({mixer}) =>
+            Boolean(mixer.engine) && mixer.musicNodes.size === 0)"""
+    )
+    page.keyboard.press("m")
+    page.reload()
+    expect(page.get_by_role("button", name="SOUND OFF")).to_be_visible()
+    expect(page.get_by_role("button", name="MUSIC OFF")).to_be_visible()
+    page.keyboard.press("Enter")
+    assert page.evaluate("() => import('/game.mjs').then(({mixer}) => !mixer.context)")
+    assert errors == []
+
+
+def test_optional_audio_and_reduced_motion_on_narrow_screen(page, game_url):
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.add_init_script(
+        "window.AudioContext = undefined; window.webkitAudioContext = undefined;"
+    )
+    page.emulate_media(reduced_motion="reduce")
+    page.set_viewport_size({"width": 500, "height": 850})
+    page.goto(game_url)
+    expect(page.get_by_role("button", name="SOUND ON", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name="MUSIC ON", exact=True)).to_be_visible()
+    page.get_by_role("button", name="Take to the skies").click()
+    page.keyboard.down("Space")
+    page.wait_for_timeout(300)
+    page.keyboard.up("Space")
+    expect(page.locator("#overlay")).to_be_hidden()
+    assert errors == []
+
+
+def test_new_aces_render_and_effects_finish_without_leaking_nodes(
+    page, game_url, tmp_path
+):
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(game_url)
+    page.keyboard.press("Enter")
+    for level, name in [(5, "WRAITH"), (6, "HAMMER"), (7, "LARK"), (8, "TEMPEST")]:
+        page.evaluate(
+            """async level => {
+                const {game} = await import('/game.mjs');
+                const {difficulty} = await import('/engine.mjs');
+                game.level = level;
+                game.config = difficulty(level);
+                game.beginAce();
+                game.state = 'boss';
+                game.boss.x = 865;
+                game.prepareAttack();
+            }""",
+            level,
+        )
+        expect(page.locator("#boss-label")).to_have_text(f"{name} / ENEMY ACE")
+        page.screenshot(path=str(tmp_path / f"{name.lower()}.png"))
+    page.keyboard.press("p")
+    page.evaluate(
+        """async () => {
+            const {mixer} = await import('/game.mjs');
+            for (const kind of ['shot', 'enemyShot', 'hit', 'kill', 'victory',
+                'damage', 'defeat', 'ace', 'warning', 'overheat', 'gunReady']) {
+                mixer.effect(kind);
+            }
+        }"""
+    )
+    page.wait_for_function(
+        """() => import('/game.mjs').then(({mixer}) =>
+            mixer.nodes.size === 0 && mixer.musicNodes.size === 0 && !mixer.engine)"""
+    )
+    assert errors == []

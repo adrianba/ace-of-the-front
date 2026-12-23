@@ -20,7 +20,7 @@ h1 { font-family: Georgia, serif; font-size: clamp(29px, 3.6vw, 46px); font-weig
 h1 em { color: #e6b66e; }
 .intro { color: #b4beb5; font-size: 13px; line-height: 1.8; margin: 0; }
 .flight-deck { width: min(100%, calc((100vh - 140px) * 1100 / 620)); min-width: min(100%, 480px); margin-inline: auto; border: 1px solid #71847866; border-radius: 7px; overflow: hidden; box-shadow: 0 24px 60px #0005; background: #172a2c; }
-.instrument-bar { min-height: 78px; padding: 15px 25px; gap: 20px; background: #1b3031; }
+.instrument-bar { min-height: 78px; padding: 15px 20px; gap: 14px; background: linear-gradient(#243b3b, #1b3031); }
 .instrument-bar > div { display: grid; gap: 7px; }
 .instrument-label { color: #98aca4; font-size: 9px; letter-spacing: 1.8px; }
 .instrument-label b { color: #d7bc82; margin-left: 10px; }
@@ -69,6 +69,16 @@ progress::-webkit-progress-bar { background: #263b3b55; }
 progress::-webkit-progress-value { background: #a44938; }
 progress::-moz-progress-bar { background: #a44938; }
 .damage-flash { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 80px 30px #c8473888; opacity: 0; }
+.gun-instrument { position: absolute; top: 18px; left: 20px; width: 185px; padding: 9px 11px; background: #193032dd; border: 1px solid #e6d5aa55; border-radius: 3px; pointer-events: none; }
+.gun-instrument span { display: block; font: 9px monospace; color: #e4dcc0; letter-spacing: 0.6px; margin-bottom: 6px; }
+.gun-instrument progress { height: 5px; background: #d3ddc633; }
+.gun-instrument progress::-webkit-progress-value { background: #dfb977; }
+.gun-instrument progress::-moz-progress-bar { background: #dfb977; }
+.gun-instrument.hot { border-color: #ffb16d; }
+.gun-instrument.hot span { color: #ffbf87; }
+.gun-instrument.hot progress::-webkit-progress-value { background: #ed8c5a; }
+.gun-instrument.hot progress::-moz-progress-bar { background: #ed8c5a; }
+.gun-instrument.jammed { background: #542f29eb; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .noscript { color: #f5ca7f; }
 @media (max-width: 850px) {
@@ -87,12 +97,16 @@ progress::-moz-progress-bar { background: #a44938; }
   .flight-footer { font-size: 8px; padding: 10px; }
 }
 @media (max-width: 520px) {
-  .briefing-controls, .footnote, .canvas-caption, #sound, #boss-phase { display: none; }
+  .briefing-controls, .footnote, .canvas-caption, #boss-phase { display: none; }
   .briefing-card .eyebrow { font-size: 7px; }
   h2 { font-size: 22px; }
   .viewport { min-height: 280px; }
   canvas { object-fit: contain; }
   .instrument-bar { gap: 10px; }
+  .instrument-bar { flex-wrap: wrap; }
+  .small-button { padding: 8px; }
+  .gun-instrument { top: 9px; left: 9px; width: 155px; padding: 6px; }
+  .gun-instrument span { font-size: 7px; }
   .instrument-label { font-size: 7px; }
   #hull { font-size: 12px; }
   .mission-instrument strong { font-size: 16px; }

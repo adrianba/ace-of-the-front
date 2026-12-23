@@ -11,6 +11,7 @@ import pytest
         ("/style.css", "text/css", b".flight-deck"),
         ("/engine.mjs", "text/javascript", b"export class Game"),
         ("/game.mjs", "text/javascript", b"requestAnimationFrame(frame)"),
+        ("/audio.mjs", "text/javascript", b"export class FlightAudio"),
     ],
 )
 def test_packaged_assets_are_served(game_url, path, mime, content):

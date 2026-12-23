@@ -3,8 +3,8 @@
 **There are plenty of good pilots. Then you meet an ace.**
 
 A playable WWI-inspired side-scroller: fly a British biplane, fight German
-patrols, avoid barrage balloons and tree-lined hills, and duel four fictional
-aces across increasingly difficult missions.
+patrols, avoid barrage balloons and tree-lined hills, and duel eight fictional
+aces across eight increasingly difficult missions, followed by veteran sorties.
 
 ## Fly
 
@@ -22,20 +22,27 @@ public production hosting.
 | Key | Action |
 | --- | --- |
 | Up / Down or W / S | Change altitude |
-| Space (hold) | Fire |
+| Space | Fire in short bursts (holding overheats the gun) |
 | Enter | Launch / next mission / retry |
 | P or Escape | Pause / resume |
-| M | Toggle sound |
+| M | Toggle sound effects and engine |
+| N | Toggle arcade music |
 
-Five hull points, unlimited ammunition and retries. Ace aiming lines show
+Five hull points, unlimited ammunition and retries. Your gun fires eight
+rounds before overheating; a jam takes roughly three seconds to clear.
+Release Space between bursts to cool faster and keep the gun available.
+The heat instrument turns amber, then red when jammed. Ace aiming lines show
 where shots **will** go: move off the line, then line up your return fire.
 Clearing a mission repairs up to two hull points. Defeat retries the current
 mission with full hull; only score from completed missions is kept.
 Best score stays in this browser; campaign progress does not survive reload.
 
 Python handles local serving; native JavaScript/Canvas handles real-time
-gameplay. Placeholder vector graphics and synthesized sounds need no assets
-or external services. See [the game outline](GAME_DESIGN.md) for mechanics,
+gameplay. Detailed vector aircraft, layered scenery, smoke, and synthesized
+audio need no downloaded assets or external services. An original chiptune
+score starts on launch and intensifies for ace duels; music and sound effects
+have independent switches, remembered in this browser. Pausing or leaving the
+tab silences flight audio. See [the game outline](GAME_DESIGN.md) for mechanics,
 ace personalities, progression, scope, and next playtest goals.
 
 ## Development

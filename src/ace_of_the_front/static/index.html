@@ -27,6 +27,7 @@
         <div><span class="instrument-label">SCORE</span><strong id="score">000000</strong></div>
         <div class="best-instrument"><span class="instrument-label">PERSONAL BEST</span><strong id="best">000000</strong></div>
         <button id="sound" class="small-button" aria-pressed="true" title="Toggle sound (M)">SOUND ON</button>
+        <button id="music" class="small-button" aria-pressed="true" title="Toggle music (N)">MUSIC ON</button>
         <button id="pause" class="small-button" disabled title="Pause (P)">PAUSE <span>Ⅱ</span></button>
       </div>
       <div class="viewport">
@@ -37,21 +38,22 @@
           <div class="briefing-card">
             <p id="overlay-kicker" class="eyebrow">ROYAL FLYING CORPS / FLIGHT BRIEFING</p>
             <h2 id="overlay-title">Ace of the Front</h2>
-            <p id="overlay-body">Survive the patrol. Watch the balloon belt.<br>When the ace arrives, read the amber aiming line — then move.</p>
-            <div id="briefing-controls" class="briefing-controls"><span><kbd>↑</kbd> <kbd>↓</kbd> ALTITUDE</span><span><kbd>SPACE</kbd> FIRE</span></div>
+            <p id="overlay-body">Eight aces. Eight ways to rule the sky.<br>Fire short bursts: a hot gun jams until it cools.<br>When the ace arrives, read the amber lines — then move.</p>
+            <div id="briefing-controls" class="briefing-controls"><span><kbd>↑</kbd> <kbd>↓</kbd> ALTITUDE</span><span><kbd>SPACE</kbd> BURST FIRE</span></div>
             <button id="launch" class="launch-button">Take to the skies <span>→</span></button>
             <p id="overlay-footnote" class="footnote">ENTER TO LAUNCH · FIVE HULL POINTS · UNLIMITED RETRIES</p>
           </div>
         </div>
         <div id="ace-banner" class="ace-banner" hidden><span>ENEMY ACE APPROACHING</span><strong id="ace-name"></strong><p id="ace-tell"></p></div>
         <div id="boss-meter" class="boss-meter" hidden><div><span id="boss-label"></span><span id="boss-phase">READ THE TELL</span></div><progress id="boss-hull" max="1" value="1" aria-label="Enemy ace hull"></progress></div>
+        <div id="gun-instrument" class="gun-instrument"><span id="gun-status">GUN READY / SHORT BURSTS</span><progress id="gun-heat" max="1" value="0" aria-label="Gun heat"></progress></div>
         <div id="damage-flash" class="damage-flash"></div>
         <div class="canvas-caption"><span>RFC · B.E. SQUADRON</span><span id="flight-status">AWAITING YOUR ORDERS</span></div>
       </div>
       <div class="mission-progress"><div id="progress-fill"></div></div>
       <div class="flight-footer"><span id="objective">YOUR ORDERS: SURVIVE THE PATROL. DEFEAT THE ACE.</span><span id="countdown">FIRST LIGHT / SECTOR 01</span></div>
     </section>
-    <footer class="page-footer"><p><kbd>↑</kbd> <kbd>↓</kbd> / <kbd>W</kbd> <kbd>S</kbd> FLY <span>·</span> <kbd>SPACE</kbd> FIRE <span>·</span> <kbd>P</kbd> PAUSE <span>·</span> <kbd>M</kbd> SOUND</p><p>FICTIONAL ACES. REAL NERVES. <span>PROTOTYPE / ART & AUDIO IN PROGRESS</span></p></footer>
+    <footer class="page-footer"><p><kbd>↑</kbd> <kbd>↓</kbd> / <kbd>W</kbd> <kbd>S</kbd> FLY <span>·</span> <kbd>SPACE</kbd> BURST FIRE <span>·</span> <kbd>P</kbd> PAUSE <span>·</span> <kbd>M</kbd> SOUND <span>·</span> <kbd>N</kbd> MUSIC</p><p>FICTIONAL ACES. REAL NERVES. <span>ORIGINAL SYNTH AUDIO / EIGHT RIVALS / ONE SKY</span></p></footer>
     <p id="announcements" class="sr-only" role="status" aria-live="polite"></p>
     <noscript><p class="noscript">JavaScript is required to fly this game.</p></noscript>
   </main>

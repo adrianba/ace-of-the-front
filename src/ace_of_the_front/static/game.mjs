@@ -1,4 +1,5 @@
-import { Game, WIDTH, HEIGHT, MAX_HULL, groundHeight, repairNote, treeAt, clamp } from "./engine.mjs";
+import { Game, WIDTH, HEIGHT, MAX_HULL, ACES, groundHeight, repairNote, treeAt, clamp } from "./engine.mjs";
+import { FlightAudio } from "./audio.mjs";
 
 export const game = new Game();
 const $ = (id) => document.getElementById(id);
@@ -15,6 +16,7 @@ let clock = 0;
 let flash = 0;
 let lastUiState = "";
 let announcementTimer = 0;
+let exhaustTimer = 0;
 
 function readStorage(key, fallback) {
   try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; }
@@ -25,40 +27,22 @@ function writeStorage(key, value) {
 }
 
 let best = Math.max(0, Number(readStorage("ace-best", 0)) || 0);
-let soundEnabled = readStorage("ace-sound", "on") !== "off";
-let audio;
+export const mixer = new FlightAudio({
+  sound: readStorage("ace-sound", "on") !== "off",
+  music: readStorage("ace-music", "on") !== "off",
+});
 
-function wakeAudio() {
-  if (!soundEnabled) return;
-  const Audio = window.AudioContext || window.webkitAudioContext;
-  if (!Audio) return;
-  audio ??= new Audio();
-  if (audio.state === "suspended") audio.resume().catch(() => {});
+function syncAudioButtons() {
+  for (const channel of ["sound", "music"]) {
+    $(channel).textContent = `${channel.toUpperCase()} ${mixer[channel] ? "ON" : "OFF"}`;
+    $(channel).setAttribute("aria-pressed", String(mixer[channel]));
+  }
 }
 
-function tone(frequency, duration, volume, type = "triangle", end = frequency / 2) {
-  if (!soundEnabled || !audio || audio.state !== "running") return;
-  const oscillator = audio.createOscillator();
-  const gain = audio.createGain();
-  const now = audio.currentTime;
-  oscillator.type = type;
-  oscillator.frequency.setValueAtTime(frequency, now);
-  oscillator.frequency.exponentialRampToValueAtTime(Math.max(20, end), now + duration);
-  gain.gain.setValueAtTime(volume, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-  oscillator.connect(gain).connect(audio.destination);
-  oscillator.start(now);
-  oscillator.stop(now + duration);
-  oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
-}
-
-function toggleSound() {
-  soundEnabled = !soundEnabled;
-  writeStorage("ace-sound", soundEnabled ? "on" : "off");
-  $("sound").textContent = `SOUND ${soundEnabled ? "ON" : "OFF"}`;
-  $("sound").setAttribute("aria-pressed", String(soundEnabled));
-  if (soundEnabled) wakeAudio();
-  else if (audio?.state === "running") audio.suspend().catch(() => {});
+function toggleAudio(channel) {
+  mixer.setEnabled(channel, !mixer[channel]);
+  writeStorage(`ace-${channel}`, mixer[channel] ? "on" : "off");
+  syncAudioButtons();
 }
 
 function announce(message) {
@@ -73,7 +57,7 @@ function saveBest() {
 }
 
 function launch() {
-  wakeAudio();
+  mixer.wake();
   keys.clear();
   if (game.paused) game.togglePause();
   else game.launch();
@@ -90,19 +74,21 @@ function pause() {
 
 $("launch").addEventListener("click", launch);
 $("pause").addEventListener("click", () => { pause(); canvas.focus({ preventScroll: true }); });
-$("sound").addEventListener("click", () => { toggleSound(); canvas.focus({ preventScroll: true }); });
-$("sound").textContent = `SOUND ${soundEnabled ? "ON" : "OFF"}`;
-$("sound").setAttribute("aria-pressed", String(soundEnabled));
+for (const channel of ["sound", "music"]) {
+  $(channel).addEventListener("click", () => { toggleAudio(channel); canvas.focus({ preventScroll: true }); });
+}
+syncAudioButtons();
 
 document.addEventListener("keydown", (event) => {
   const code = event.code;
-  if (["Space", "ArrowUp", "ArrowDown", "Enter", "KeyW", "KeyS", "KeyP", "Escape", "KeyM"].includes(code)) {
+  if (["Space", "ArrowUp", "ArrowDown", "Enter", "KeyW", "KeyS", "KeyP", "Escape", "KeyM", "KeyN"].includes(code)) {
     if (event.target instanceof HTMLButtonElement && ["Space", "Enter"].includes(code)) return;
     event.preventDefault();
     if (!event.repeat) {
       if (code === "Enter") launch();
       if (code === "KeyP" || code === "Escape") pause();
-      if (code === "KeyM") toggleSound();
+      if (code === "KeyM") toggleAudio("sound");
+      if (code === "KeyN") toggleAudio("music");
     }
     keys.add(code);
   }
@@ -135,31 +121,25 @@ function burst(x, y, count, colors, speed = 140) {
 
 function consumeEvents() {
   for (const event of game.events.splice(0)) {
+    mixer.effect(event.type);
     if (event.type === "shot") {
-      tone(130, 0.045, 0.025, "sawtooth", 55);
       burst(event.x, event.y, 2, ["#fff1ae"], 40);
     } else if (event.type === "enemyShot") {
-      tone(85, 0.065, 0.018, "square", 40);
       burst(event.x, event.y, 3, ["#ffb36b"], 50);
     } else if (event.type === "hit") {
       burst(event.x, event.y, 5, ["#fff2bb", "#e4a95c"], 75);
-      tone(230, 0.04, 0.015, "triangle", 110);
     } else if (event.type === "kill" || event.type === "victory") {
       burst(event.x, event.y, event.type === "victory" ? 75 : 28, ["#e8b56b", "#f7e1a0", "#6c7772"], 170);
-      tone(95, 0.5, 0.075, "sawtooth", 23);
       if (event.type === "victory") {
         saveBest();
         announce(`Ace defeated. Mission ${game.level} complete. Score ${game.score}.`);
-        tone(390, 0.8, 0.045, "triangle", 780);
       }
     } else if (event.type === "damage") {
       flash = reducedMotion ? 0.2 : 0.65;
       burst(event.x, event.y, 16, ["#d58554", "#e3bb75", "#647471"], 140);
-      tone(120, 0.3, 0.07, "sawtooth", 25);
       announce(`Hit by ${event.source}. ${game.health} hull remaining.`);
     } else if (event.type === "ace") {
       announce(`Enemy ace approaching: ${game.ace.name}. ${game.ace.tell}`);
-      tone(190, 0.8, 0.035, "triangle", 95);
     } else if (event.type === "defeat") {
       saveBest();
       announce("Aircraft lost. Press Enter to retry this mission with full hull.");
@@ -168,13 +148,16 @@ function consumeEvents() {
       particles.length = 0;
       announcementTimer = 4;
       announce(`Mission ${game.level}: ${game.mission}. Survive the patrol, then defeat the ace.`);
-    } else if (event.type === "warning") {
-      tone(560, 0.09, 0.015, "sine", 480);
+    } else if (event.type === "overheat") {
+      announce("Gun overheated. Release fire and let it cool.");
+    } else if (event.type === "gunReady") {
+      announce("Gun cooled. Ready to fire.");
     }
   }
 }
 
 function syncUi() {
+  mixer.update(game);
   const uiState = `${game.state}:${game.paused}:${game.level}`;
   if (uiState !== lastUiState) {
     lastUiState = uiState;
@@ -195,7 +178,7 @@ function syncUi() {
       $("overlay-title").textContent = "Good flying. Stay sharp.";
       $("overlay-body").textContent = `${game.ace.name} is down. ${game.score.toLocaleString()} points banked. ${repairNote(game.health)}`;
       $("launch").textContent = "Fly the next sortie →";
-      $("overlay-footnote").textContent = `ENTER TO CONTINUE · NEXT: ${game.level + 1 <= 4 ? "A NEW ACE" : "VETERAN PATROL"} · NO LIVES LIMIT`;
+      $("overlay-footnote").textContent = `ENTER TO CONTINUE · NEXT: ${game.level + 1 <= ACES.length ? "A NEW ACE" : "VETERAN PATROL"} · NO LIVES LIMIT`;
     } else if (game.state === "gameover") {
       $("overlay-kicker").textContent = `SORTIE ${String(game.level).padStart(2, "0")} / AIRCRAFT LOST`;
       $("overlay-title").textContent = "The sky teaches quickly.";
@@ -211,6 +194,10 @@ function syncUi() {
   $("hull").textContent = Array.from({ length: MAX_HULL }, (_, i) => i < game.health ? "▰" : "▱").join(" ");
   $("hull").setAttribute("aria-label", `Hull: ${game.health} of ${MAX_HULL}`);
   $("hull").style.color = game.health <= 2 ? "#ed9e7c" : "#dfba76";
+  $("gun-heat").value = game.player.heat;
+  $("gun-status").textContent = game.player.overheated ? "JAMMED / COOLING" : game.player.heat > 0.7 ? "GUN HOT / EASE OFF" : "GUN READY / SHORT BURSTS";
+  $("gun-instrument").classList.toggle("hot", game.player.heat > 0.7 || game.player.overheated);
+  $("gun-instrument").classList.toggle("jammed", game.player.overheated);
   $("ace-banner").hidden = game.state !== "aceIntro" || game.paused;
   $("ace-name").textContent = game.ace.name;
   $("ace-tell").textContent = game.ace.tell;
@@ -247,9 +234,15 @@ function ellipse(x, y, rx, ry, color) {
 function cloud(x, y, size, alpha) {
   ctx.save();
   ctx.globalAlpha = alpha;
-  ellipse(x, y, size * 0.9, size * 0.18, "#f7f1d8");
-  ellipse(x - size * 0.3, y - size * 0.12, size * 0.36, size * 0.26, "#f7f1d8");
-  ellipse(x + size * 0.18, y - size * 0.2, size * 0.45, size * 0.33, "#f7f1d8");
+  ctx.fillStyle = "#f7f1d8";
+  ctx.beginPath();
+  for (const [cx, cy, rx, ry] of [[x, y, size * 0.9, size * 0.18],
+    [x - size * 0.3, y - size * 0.12, size * 0.36, size * 0.26],
+    [x + size * 0.18, y - size * 0.2, size * 0.45, size * 0.33]]) {
+    ctx.moveTo(cx + rx, cy);
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  }
+  ctx.fill();
   ctx.restore();
 }
 
@@ -266,10 +259,17 @@ function hillLayer(base, amplitude, frequency, scroll, color) {
 }
 
 function drawBackground() {
+  const palettes = [
+    ["#91bdce", "#d4d8c0", "#e1cfa0"], ["#9ab8c1", "#c5d0ba", "#dbc79d"],
+    ["#9cbbb8", "#c6cdb1", "#d7c292"], ["#ab9da9", "#e2b6a2", "#e9c18e"],
+    ["#8da5b6", "#b9c9cc", "#d0d0b1"], ["#8a9eae", "#c0bba9", "#d8bc95"],
+    ["#7db8c6", "#c0d8c9", "#e8d4a0"], ["#8e93b1", "#b9b8c5", "#d9b8a1"],
+  ];
+  const palette = palettes[(game.level - 1) % palettes.length];
   const gradient = ctx.createLinearGradient(0, 0, 0, HEIGHT);
-  gradient.addColorStop(0, "#abc9cc");
-  gradient.addColorStop(0.6, "#d4d8c0");
-  gradient.addColorStop(1, "#e1cfa0");
+  gradient.addColorStop(0, palette[0]);
+  gradient.addColorStop(0.6, palette[1]);
+  gradient.addColorStop(1, palette[2]);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
   const sun = ctx.createRadialGradient(840, 122, 8, 840, 122, 160);
@@ -295,6 +295,19 @@ function drawBackground() {
     ctx.stroke();
   }
   hillLayer(427, 28, 0.004, game.scroll * 0.18, "#8caaa0");
+  for (let i = 0; i < 12; i += 1) {
+    const x = ((i * 121 - game.scroll * 0.3) % 1500 + 1500) % 1500 - 100;
+    const worldX = x + game.scroll * 0.18;
+    const y = 427 + Math.sin(worldX * 0.004) * 28 + Math.cos(worldX * 0.0072) * 11.2;
+    ctx.fillStyle = "#63786ecc";
+    ctx.fillRect(x, y - 12, 24, 17);
+    ctx.beginPath();
+    ctx.moveTo(x - 4, y - 12); ctx.lineTo(x + 12, y - 23); ctx.lineTo(x + 28, y - 12);
+    ctx.fillStyle = "#576964";
+    ctx.fill();
+    ctx.fillStyle = "#c8bf9088";
+    ctx.fillRect(x + 6, y - 6, 3, 5);
+  }
   hillLayer(461, 24, 0.006, game.scroll * 0.4, "#779584");
   hillLayer(498, 18, 0.008, game.scroll * 0.65, "#637e69");
   ctx.fillStyle = "#465f49";
@@ -312,6 +325,15 @@ function drawBackground() {
     else ctx.lineTo(x, y);
   }
   ctx.stroke();
+  ctx.strokeStyle = "#a9b07a22";
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 18; i += 1) {
+    const x = ((i * 83 - game.scroll * 0.9) % 1500 + 1500) % 1500 - 100;
+    ctx.beginPath();
+    ctx.moveTo(x, groundHeight(x + game.scroll) + 10);
+    ctx.lineTo(x - 100, HEIGHT);
+    ctx.stroke();
+  }
   const start = Math.floor(game.scroll / 155) - 1;
   for (let i = start; i < start + 10; i += 1) {
     const tree = treeAt(i);
@@ -429,6 +451,27 @@ function drawPlane(x, y, { british = false, ace = false, armored = false, tilt =
   ctx.fillStyle = "#e0d1a588";
   ctx.fillRect(-23, -18, 51, 1);
   ctx.fillRect(-21, 9, 47, 1);
+  ctx.strokeStyle = "#34413755";
+  ctx.lineWidth = 1;
+  for (let rib = -18; rib < 25; rib += 7) {
+    ctx.beginPath();
+    ctx.moveTo(rib, -17); ctx.lineTo(rib, -14);
+    ctx.moveTo(rib, 10); ctx.lineTo(rib, 12);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#eee1b94d";
+  ctx.fillRect(4, -4, 20, 2);
+  ctx.fillStyle = "#344137";
+  ctx.fillRect(14, -9, 19, 3);
+  if (ace) {
+    ctx.fillStyle = "#e7d3a0";
+    ctx.beginPath();
+    ctx.moveTo(-29, -15); ctx.lineTo(-29, -29); ctx.lineTo(-19, -20);
+    ctx.fill();
+    ctx.strokeStyle = "#ecd498";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-24, -19, 53, 7);
+  }
   ctx.fillStyle = "#b8b59c";
   ctx.fillRect(27, -5, 7, 14);
   ctx.strokeStyle = "#33423c";
@@ -477,11 +520,26 @@ function drawWarning() {
 
 function draw(dt) {
   drawBackground();
+  if (game.active && !game.paused) {
+    exhaustTimer -= dt;
+    if (exhaustTimer <= 0) {
+      exhaustTimer = reducedMotion ? 0.22 : 0.07;
+      const trails = [{ ...game.player, damaged: game.health <= 2 }, ...game.enemies, ...(game.boss ? [{ ...game.boss, damaged: game.boss.enraged }] : [])];
+      for (const plane of trails) {
+        const life = plane.damaged ? 1.15 : 0.45;
+        particles.push({
+          x: plane.x + (plane === trails[0] ? -31 : 31), y: plane.y + 3,
+          vx: -35, vy: -10, size: plane.damaged ? 5 : 2,
+          life, maxLife: life, color: plane.damaged ? "#434c48" : "#ecdfbd",
+        });
+      }
+    }
+  }
   for (const balloon of game.balloons) drawBalloon(balloon);
   drawWarning();
   for (const enemy of game.enemies) drawPlane(enemy.x, enemy.y, { armored: enemy.armored, tilt: Math.cos(enemy.age * 1.6 + enemy.phase) * -0.08 });
   if (game.boss && ["aceIntro", "boss"].includes(game.state)) {
-    drawPlane(game.boss.x, game.boss.y, { ace: true, tilt: game.boss.warning ? 0 : Math.cos(game.boss.age) * 0.09 });
+    drawPlane(game.boss.x, game.boss.y, { ace: true, tilt: game.boss.warning || game.boss.bursts.length ? 0 : Math.cos(game.boss.movementTime) * 0.09 });
   }
   if (game.state !== "gameover") {
     drawPlane(game.player.x, game.player.y, {
@@ -497,6 +555,9 @@ function draw(dt) {
     ctx.moveTo(bullet.x - Math.sign(bullet.vx) * 8, bullet.y - bullet.vy * 0.015);
     ctx.lineTo(bullet.x, bullet.y);
     ctx.stroke();
+    if (bullet.friendly) {
+      ellipse(bullet.x, bullet.y, 3, 2, "#ffffdf");
+    }
     if (!bullet.friendly) ellipse(bullet.x, bullet.y, 2, 2, "#ffd49b");
   }
   ctx.lineCap = "butt";
@@ -510,7 +571,8 @@ function draw(dt) {
     }
     if (particle.life <= 0) { particles.splice(i, 1); continue; }
     ctx.globalAlpha = particle.life / particle.maxLife;
-    ellipse(particle.x, particle.y, particle.size, particle.size, particle.color);
+    const size = particle.size * (1 + (1 - particle.life / particle.maxLife) * 0.8);
+    ellipse(particle.x, particle.y, size, size, particle.color);
   }
   ctx.globalAlpha = 1;
   if (announcementTimer > 0 && game.state === "playing" && !game.paused) {
@@ -546,8 +608,8 @@ function frame(timestamp) {
     });
     accumulator -= 1 / 120;
   }
-  consumeEvents();
   syncUi();
+  consumeEvents();
   draw(dt);
   requestAnimationFrame(frame);
 }

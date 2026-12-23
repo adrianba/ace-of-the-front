@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Game, HEIGHT, MAX_HULL, difficulty, repairNote, seededRandom } from "../src/ace_of_the_front/static/engine.mjs";
+import { Game, GUN, HEIGHT, MAX_HULL, ACES, difficulty, repairNote, seededRandom } from "../src/ace_of_the_front/static/engine.mjs";
 
 test("debrief repair note matches the hull actually restored", () => {
   assert.match(repairNote(MAX_HULL), /no repairs needed/);
@@ -50,6 +50,57 @@ test("holding fire destroys armored aircraft and awards points only once", () =>
   assert.equal(game.score, 175);
 });
 
+test("sustained fire overheats, cannot bypass the lock with taps, and recovers even while held", () => {
+  const game = quietGame();
+  advance(game, 1.3, { fire: true });
+  assert.equal(game.player.overheated, true);
+  assert.equal(game.events.filter((event) => event.type === "shot").length, 8);
+  advance(game, 1, (g) => ({ fire: Math.floor(g.scroll) % 2 === 0 }));
+  assert.equal(game.events.filter((event) => event.type === "shot").length, 8);
+  assert.equal(game.player.overheated, true);
+  advance(game, 3.5, { fire: true });
+  assert.ok(game.events.some((event) => event.type === "gunReady"));
+  assert.ok(game.events.filter((event) => event.type === "shot").length > 8);
+});
+
+test("controlled bursts avoid a jam; cooling freezes on pause and resets on retry", () => {
+  const game = quietGame();
+  for (let i = 0; i < 10; i += 1) {
+    advance(game, 0.4, { fire: true });
+    advance(game, 1.5);
+  }
+  assert.equal(game.events.filter((event) => event.type === "overheat").length, 0);
+  advance(game, 0.4, { fire: true });
+  const heat = game.player.heat;
+  game.togglePause();
+  advance(game, 5);
+  assert.equal(game.player.heat, heat);
+  game.togglePause();
+  game.state = "gameover";
+  game.launch();
+  assert.equal(game.player.heat, 0);
+  assert.equal(game.player.overheated, false);
+  assert.ok(GUN.unlockHeat < GUN.heatPerShot * 2);
+});
+
+test("controlled bursts sustain higher firing output than a held trigger", () => {
+  function shots(controlled) {
+    const game = quietGame();
+    advance(game, 30, (g) => ({ fire: !controlled || g.time % 2.2 < 0.6 }));
+    return game.events.filter((event) => event.type === "shot").length;
+  }
+  assert.ok(shots(true) > shots(false));
+});
+
+test("a stationary held trigger cannot steamroll the opening patrol", () => {
+  for (const seed of [1, 42, 1917]) {
+    const game = new Game(seededRandom(seed));
+    game.launch();
+    advance(game, 180, { fire: true });
+    assert.equal(game.state, "gameover", `seed ${seed}: ${game.state}`);
+  }
+});
+
 test("balloon bodies damage the player; cables do not, and balloons stop friendly fire", () => {
   const game = quietGame();
   game.balloons.push({ x: 180, y: 130 });
@@ -96,7 +147,7 @@ test("patrol transition clears hazards and gives an ace introduction before atta
   assert.equal(game.bullets.length, 0);
 });
 
-for (const [level, count] of [[1, 1], [2, 3], [3, 3], [4, 5]]) {
+for (const [level, count] of [[1, 1], [2, 3], [3, 3], [4, 5], [5, 2], [6, 3], [7, 3], [8, 2]]) {
   test(`ace ${level} advertises its locked trajectory and fires its signature pattern`, () => {
     const game = quietGame();
     game.level = level;
@@ -114,6 +165,14 @@ for (const [level, count] of [[1, 1], [2, 3], [3, 3], [4, 5]]) {
     assert.equal(game.boss.y, 300);
     advance(game, 0.7);
     assert.equal(game.bullets.length, count);
+    if (level === 7) {
+      advance(game, 0.5);
+      assert.equal(game.bullets.length, 5, "Lark finishes the advertised five-lane sweep");
+    }
+    if (level === 6) {
+      advance(game, 0.4);
+      assert.equal(game.bullets.length, 6, "Hammer follows the first fan with a second locked fan");
+    }
     for (const bullet of game.bullets) {
       const speed = Math.hypot(bullet.vx, bullet.vy);
       assert.ok(warning.angles.some((angle) =>
@@ -126,6 +185,54 @@ for (const [level, count] of [[1, 1], [2, 3], [3, 3], [4, 5]]) {
     }
   });
 }
+
+test("Wraith brackets leave a clear gap but alternate with a centre shot", () => {
+  const game = quietGame();
+  game.level = 5;
+  game.beginAce();
+  game.boss.x = 865;
+  game.boss.y = game.player.y;
+  game.prepareAttack();
+  for (const angle of game.boss.warning.angles) {
+    const y = game.boss.y + Math.tan(angle) * (game.player.x - game.boss.warning.x);
+    assert.ok(Math.abs(y - game.player.y) > 60);
+  }
+  game.prepareAttack();
+  assert.equal(game.boss.warning.kind, "aim");
+  assert.deepEqual(game.boss.warning.angles, [Math.PI]);
+});
+
+test("every ace resumes continuous flight after frozen tells and bursts", () => {
+  for (let level = 1; level <= ACES.length; level += 1) {
+    const game = quietGame();
+    game.level = level;
+    game.config = difficulty(level);
+    game.beginAce();
+    game.state = "boss";
+    game.boss.x = 865;
+    game.player.invulnerable = 1000;
+    for (let frame = 0; frame < 40 * 120; frame += 1) {
+      const { x, y } = game.boss;
+      game.step(1 / 120);
+      assert.ok(Math.abs(game.boss.y - y) < 2, `ace ${level} jumped vertically`);
+      assert.ok(Math.abs(game.boss.x - x) < 0.2, `ace ${level} jumped horizontally`);
+    }
+  }
+});
+
+test("no ace or veteran can be defeated by a stationary held trigger", () => {
+  for (let level = 1; level <= ACES.length * 2; level += 1) {
+    const game = quietGame();
+    game.level = level;
+    game.config = difficulty(level);
+    game.beginAce();
+    game.state = "boss";
+    game.boss.x = 865;
+    game.player.invulnerable = 0;
+    advance(game, 180, { fire: true });
+    assert.equal(game.state, "gameover", `ace ${level}: ${game.state}, hull ${game.health}`);
+  }
+});
 
 test("winning banks score and repairs the next sortie; defeat retries only the current mission", () => {
   const game = quietGame();
@@ -174,7 +281,7 @@ function pilot(game) {
   const preferred = target?.y ?? 310;
   let destination = 310;
   let lowestCost = Infinity;
-  for (let y = 225; y < Math.min(440, game.obstacleTop(player.x) - 30); y += 10) {
+  for (let y = game.state === "boss" ? 85 : 225; y < Math.min(450, game.obstacleTop(player.x) - 30); y += 10) {
     let cost = Math.abs(y - preferred) * 0.7 + Math.abs(y - player.y) * 0.12;
     for (const bullet of game.bullets) {
       if (bullet.friendly || bullet.vx >= 0) continue;
@@ -186,16 +293,28 @@ function pilot(game) {
     for (const enemy of game.enemies) {
       if (Math.abs(enemy.x - player.x) < 140) cost += Math.max(0, 55 - Math.abs(y - enemy.y)) * 10;
     }
+    const warning = game.boss?.warning;
+    if (warning) {
+      for (const angle of warning.angles) {
+        const impactY = warning.y + Math.tan(angle) * (player.x - warning.x);
+        cost += Math.max(0, 60 - Math.abs(y - impactY)) * 8;
+      }
+    }
     if (cost < lowestCost) { destination = y; lowestCost = cost; }
   }
-  return { up: player.y > destination + 3, down: player.y < destination - 3, fire: true };
+  const aligned = target && Math.abs(player.y - target.y) < (game.state === "boss" ? 23 : 26);
+  return { up: player.y > destination + 3, down: player.y < destination - 3, fire: aligned && player.heat < 0.7 };
 }
 
-test("a moving, dodging pilot can clear all four real patrols and ace duels", () => {
+test("a burst-firing pilot can clear the eight-ace campaign with bounded retries", () => {
   const game = new Game(seededRandom(1917));
-  for (let level = 1; level <= 4; level += 1) {
-    game.launch();
-    advance(game, 155, pilot);
+  for (let level = 1; level <= ACES.length; level += 1) {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      game.launch();
+      advance(game, 155, pilot);
+      if (game.state === "debrief") break;
+      assert.equal(game.state, "gameover", `mission ${level} stalled: ace ${game.boss?.hp}`);
+    }
     assert.equal(game.state, "debrief", `mission ${level}: ${game.state}, hull ${game.health}, ace ${game.boss?.hp}`);
     assert.ok(game.score >= 1000 + level * 250);
   }
