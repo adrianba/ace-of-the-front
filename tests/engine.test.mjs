@@ -147,6 +147,28 @@ test("patrol transition clears hazards and gives an ace introduction before atta
   assert.equal(game.bullets.length, 0);
 });
 
+test("a patrol-ending tick does not count a shot that the ace transition would erase", () => {
+  const game = quietGame();
+  game.time = game.config.duration - 1 / 240;
+  game.player.heat = 1 - GUN.heatPerShot;
+  game.step(1 / 120, { fire: true });
+  assert.equal(game.state, "aceIntro");
+  assert.equal(game.stats.shots, 0);
+  assert.equal(game.stats.jams, 0);
+  assert.equal(game.events.filter((event) => event.type === "shot").length, 0);
+});
+
+test("enemy fire is aimed from its muzzle at the player", () => {
+  const game = quietGame();
+  game.player.y = 100;
+  game.spawnEnemy();
+  Object.assign(game.enemies[0], { x: 700, baseY: 300, phase: 0, fireTimer: 0 });
+  game.step(1 / 120);
+  const bullet = game.bullets.find((item) => !item.friendly);
+  const crossingY = bullet.y + bullet.vy / bullet.vx * (game.player.x - bullet.x);
+  assert.ok(Math.abs(crossingY - game.player.y) < 1e-8);
+});
+
 for (const [level, count] of [[1, 1], [2, 3], [3, 3], [4, 5], [5, 2], [6, 3], [7, 3], [8, 2]]) {
   test(`ace ${level} advertises its locked trajectory and fires its signature pattern`, () => {
     const game = quietGame();

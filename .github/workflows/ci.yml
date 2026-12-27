@@ -62,6 +62,7 @@ jobs:
         run: |
           docker run -d --name game -p 8080:8080 ace-of-the-front:ci
           for i in $(seq 1 20); do curl -fs http://127.0.0.1:8080/healthz && break; sleep 1; done
+          curl -fs http://127.0.0.1:8080/healthz
           curl -fs http://127.0.0.1:8080/ | grep -q "Ace of the Front"
           curl -fsI http://127.0.0.1:8080/game.mjs | grep -qi "content-type: text/javascript"
           docker rm -f game

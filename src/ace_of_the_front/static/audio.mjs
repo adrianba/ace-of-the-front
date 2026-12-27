@@ -16,29 +16,33 @@ export class FlightAudio {
 
   wake() {
     const Audio = globalThis.AudioContext || globalThis.webkitAudioContext;
-    if (!Audio || (!this.sound && !this.music)) return;
+    if (!Audio || this.unavailable || (!this.sound && !this.music)) return;
+    let context;
     try {
       if (!this.context) {
-        this.context = new Audio();
-        const context = this.context;
+        context = new Audio();
         const compressor = context.createDynamicsCompressor();
         compressor.threshold.value = -18;
         compressor.ratio.value = 6;
         const master = context.createGain();
         master.gain.value = 0.65;
         compressor.connect(master).connect(context.destination);
-        this.effects = context.createGain();
-        this.musicBus = context.createGain();
-        this.effects.connect(compressor);
-        this.musicBus.connect(compressor);
-        this.noise = context.createBuffer(1, context.sampleRate, context.sampleRate);
-        const samples = this.noise.getChannelData(0);
+        const effects = context.createGain();
+        const musicBus = context.createGain();
+        effects.connect(compressor);
+        musicBus.connect(compressor);
+        const noise = context.createBuffer(1, context.sampleRate, context.sampleRate);
+        const samples = noise.getChannelData(0);
         for (let i = 0; i < samples.length; i += 1) samples[i] = Math.random() * 2 - 1;
-        this.effects.gain.value = this.sound ? 1 : 0;
-        this.musicBus.gain.value = this.music ? 1 : 0;
+        effects.gain.value = this.sound ? 1 : 0;
+        musicBus.gain.value = this.music ? 1 : 0;
+        Object.assign(this, { context, effects, musicBus, noise });
       }
       if (this.context.state === "suspended") this.context.resume().catch(() => {});
-    } catch { /* Audio is optional when unavailable or blocked by the browser. */ }
+    } catch {
+      this.unavailable = true;
+      if (context) context.close().catch(() => {});
+    }
   }
 
   setEnabled(channel, enabled) {

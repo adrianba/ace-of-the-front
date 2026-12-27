@@ -397,7 +397,8 @@ export class Game {
       this.damage("terrain");
     }
     if (!this.active) return;
-    if (input.fire && !player.overheated && player.cooldown <= 0 && this.state !== "aceIntro") {
+    if (input.fire && !player.overheated && player.cooldown <= 0 && this.state !== "aceIntro"
+        && !(this.state === "playing" && this.time + dt >= this.config.duration)) {
       this.stats.shots += 1;
       this.bullets.push({ x: player.x + 35, y: player.y, vx: this.config.shotSpeed, vy: 0, friendly: true, radius: 3 });
       player.cooldown = GUN.interval;
@@ -447,7 +448,7 @@ export class Game {
       enemy.y = enemy.baseY + Math.sin(enemy.age * 1.6 + enemy.phase) * 29;
       enemy.fireTimer -= dt;
       if (enemy.fireTimer <= 0 && enemy.x > player.x + 100 && enemy.x < WIDTH - 40) {
-        const angle = Math.atan2(player.y - enemy.y, player.x - enemy.x);
+        const angle = Math.atan2(player.y - enemy.y, player.x - (enemy.x - 28));
         this.aimedBullet(enemy.x - 28, enemy.y, angle, this.config.bulletSpeed);
         enemy.fireTimer = Math.max(1.3, 3.2 - this.level * 0.1);
         this.emit("enemyShot", { x: enemy.x - 28, y: enemy.y });

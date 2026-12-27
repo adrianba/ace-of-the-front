@@ -1,6 +1,7 @@
 """Ace of the Front's dependency-free local web server."""
 
 import argparse
+import socket
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import ClassVar
@@ -24,7 +25,14 @@ class GameHandler(SimpleHTTPRequestHandler):
 
 
 def create_server(host: str = "127.0.0.1", port: int = 8000) -> ThreadingHTTPServer:
-    return ThreadingHTTPServer((host, port), GameHandler)
+    family = socket.getaddrinfo(
+        host or None, port, type=socket.SOCK_STREAM, flags=socket.AI_PASSIVE
+    )[0][0]
+
+    class AddressFamilyServer(ThreadingHTTPServer):
+        address_family = family
+
+    return AddressFamilyServer((host, port), GameHandler)
 
 
 def main() -> None:
@@ -35,7 +43,8 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
     with create_server(args.host, args.port) as server:
-        print(f"Ace of the Front: http://{args.host}:{server.server_port}", flush=True)
+        host = f"[{args.host}]" if ":" in args.host else args.host
+        print(f"Ace of the Front: http://{host}:{server.server_port}", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

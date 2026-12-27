@@ -1,7 +1,10 @@
+import socket
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
 import pytest
+
+from ace_of_the_front import create_server
 
 
 @pytest.mark.parametrize(
@@ -32,3 +35,15 @@ def test_missing_asset_is_not_silently_served_as_html(game_url):
     with pytest.raises(HTTPError) as error:
         urlopen(f"{game_url}/missing.mjs", timeout=5)
     assert error.value.code == 404
+
+
+def test_server_binds_ipv6_loopback():
+    if not socket.has_ipv6:
+        pytest.skip("IPv6 is unavailable")
+    try:
+        with socket.socket(socket.AF_INET6) as probe:
+            probe.bind(("::1", 0))
+    except OSError:
+        pytest.skip("IPv6 loopback is unavailable")
+    with create_server("::1", 0) as server:
+        assert server.address_family == socket.AF_INET6

@@ -4,6 +4,115 @@ from playwright.sync_api import expect
 pytestmark = pytest.mark.browser
 
 
+def test_best_score_does_not_regress_between_tabs(page, game_url):
+    context = page.context.browser.new_context()
+    page = context.new_page()
+    other = context.new_page()
+    page.goto(game_url)
+    other.goto(game_url)
+    for tab, score in [(page, 9100), (other, 100)]:
+        tab.keyboard.press("Enter")
+        tab.evaluate(
+            """async score => {
+                const {game} = await import('/game.mjs');
+                game.score = score;
+                game.health = 1;
+                game.player.invulnerable = 0;
+                game.damage('gunfire');
+            }""",
+            score,
+        )
+        expect(tab.locator("#overlay")).to_be_visible()
+        tab.evaluate("navigator.locks.request('ace-record:ace-best', () => {})")
+    page.wait_for_function("localStorage.getItem('ace-best') === '9100'")
+    context.close()
+
+
+def test_best_score_survives_storage_failure_and_campaign_switch(page, game_url):
+    page.add_init_script(
+        """Storage.prototype.getItem = () => { throw Error('blocked'); };
+        Storage.prototype.setItem = () => { throw Error('blocked'); };"""
+    )
+    page.goto(game_url)
+    page.keyboard.press("Enter")
+    page.evaluate(
+        """async () => {
+            const {game} = await import('/game.mjs');
+            game.score = 2200;
+            game.health = 1;
+            game.player.invulnerable = 0;
+            game.damage('gunfire');
+        }"""
+    )
+    expect(page.locator("#best")).to_have_text("002200")
+    page.locator("#hangar").click()
+    page.keyboard.press("2")
+    expect(page.locator("#best")).to_have_text("000000")
+    page.keyboard.press("1")
+    expect(page.locator("#best")).to_have_text("002200")
+    expect(page.locator("#storage-status")).to_be_visible()
+
+
+def test_partial_audio_initialization_does_not_stop_flight(page, game_url):
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.add_init_script(
+        """window.AudioContext = class {
+            constructor() { this.state = 'running'; }
+            createDynamicsCompressor() { throw Error('audio unavailable'); }
+            close() { return Promise.resolve(); }
+        };"""
+    )
+    page.goto(game_url)
+    page.keyboard.press("Enter")
+    page.evaluate("async () => { window.testGame = (await import('/game.mjs')).game; }")
+    page.wait_for_function("window.testGame.time > 0.1", timeout=2000)
+    assert errors == []
+
+
+def test_short_fire_tap_is_delivered(page, game_url):
+    page.goto(game_url)
+    page.keyboard.press("Enter")
+    page.evaluate("async () => { window.testGame = (await import('/game.mjs')).game; }")
+    page.wait_for_function("window.testGame.time > 0")
+    page.evaluate(
+        """() => {
+            document.dispatchEvent(new KeyboardEvent('keydown', {code: 'Space', bubbles: true}));
+            document.dispatchEvent(new KeyboardEvent('keyup', {code: 'Space', bubbles: true}));
+        }"""
+    )
+    page.wait_for_function("window.testGame.stats.shots > 0", timeout=1000)
+
+
+def test_enter_preserves_held_controls(page, game_url):
+    page.goto(game_url)
+    page.keyboard.press("Enter")
+    page.evaluate("async () => { window.testGame = (await import('/game.mjs')).game; }")
+    page.keyboard.down("ArrowUp")
+    page.keyboard.press("Enter")
+    before = page.evaluate("window.testGame.player.y")
+    page.wait_for_function(
+        "before => window.testGame.player.y < before - 5", arg=before, timeout=1000
+    )
+    page.keyboard.up("ArrowUp")
+
+
+def test_paused_game_does_not_redraw_each_frame(page, game_url):
+    page.goto(game_url)
+    page.keyboard.press("Enter")
+    page.keyboard.press("p")
+    page.evaluate(
+        """() => {
+            const ctx = document.querySelector('#sky').getContext('2d');
+            const original = ctx.fillRect.bind(ctx);
+            window.pausedDraws = 0;
+            ctx.fillRect = (...args) => { window.pausedDraws++; original(...args); };
+        }"""
+    )
+    page.wait_for_timeout(250)
+    assert page.evaluate("window.pausedDraws") == 0
+
+
 def test_launch_fullscreen_and_return_to_poster(page, game_url):
     page.goto(game_url)
     page.keyboard.press("Enter")

@@ -23,6 +23,7 @@ canvas.height = HEIGHT * resolution;
 ctx.setTransform(resolution, 0, 0, resolution, 0, 0);
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const keys = new Set();
+let pendingFire = false;
 const particles = [];
 let clock = 0;
 let flash = 0;
@@ -35,19 +36,20 @@ function readStorage(key, fallback) {
 }
 
 function writeStorage(key, value) {
-  try { localStorage.setItem(key, String(value)); } catch { /* Storage is optional. */ }
+  try { localStorage.setItem(key, String(value)); return true; } catch { return false; }
 }
 
 function bestKey() {
   return game.era === "wwi" ? "ace-best" : `ace-best-${game.era}`;
 }
 
-function readBest() {
-  const score = Number(readStorage(bestKey(), 0));
+function readBest(key = bestKey()) {
+  const score = Number(readStorage(key, 0));
   return Number.isSafeInteger(score) && score > 0 ? score : 0;
 }
 
 let best = readBest();
+const sessionBests = new Map([[bestKey(), best]]);
 export const mixer = new FlightAudio({
   sound: readStorage("ace-sound", "on") !== "off",
   music: readStorage("ace-music", "on") !== "off",
@@ -71,18 +73,30 @@ function announce(message) {
 }
 
 function saveBest() {
-  if (game.score > best) {
-    best = game.score;
-    writeStorage(bestKey(), best);
+  const key = bestKey();
+  best = Math.max(best, sessionBests.get(key) ?? 0, readBest(key), game.score);
+  sessionBests.set(key, best);
+  const score = best;
+  const persist = () => {
+    const stored = readBest(key);
+    if (score > stored && !writeStorage(key, score)) {
+      $("storage-status").hidden = false;
+    }
+  };
+  if (navigator.locks) {
+    navigator.locks.request(`ace-record:${key}`, persist).catch(persist);
+  } else {
+    persist();
   }
 }
 
 function briefing(era) {
   keys.clear();
+  pendingFire = false;
   particles.length = 0;
   flash = 0;
   game = new Game(Math.random, era);
-  best = readBest();
+  best = Math.max(sessionBests.get(bestKey()) ?? 0, readBest());
   writeStorage("ace-era", game.era);
   syncUi();
   $("launch").focus({ preventScroll: true });
@@ -98,9 +112,11 @@ $("hangar").addEventListener("click", () => {
 });
 
 function launch() {
+  if (game.active && !game.paused) return;
   const starting = game.state === "briefing";
   mixer.wake();
   keys.clear();
+  pendingFire = false;
   if (game.paused) game.togglePause();
   else game.launch();
   syncUi();
@@ -114,6 +130,7 @@ function launch() {
 
 function pause() {
   keys.clear();
+  pendingFire = false;
   game.togglePause();
   syncUi();
 }
@@ -142,6 +159,7 @@ document.addEventListener("keydown", (event) => {
       if (code === "KeyP" || code === "Escape") pause();
       if (code === "KeyM") toggleAudio("sound");
       if (code === "KeyN") toggleAudio("music");
+      if (code === "Space" && game.active && !game.paused) pendingFire = true;
     }
     keys.add(code);
   }
@@ -149,6 +167,7 @@ document.addEventListener("keydown", (event) => {
 document.addEventListener("keyup", (event) => keys.delete(event.code));
 function focusLost() {
   keys.clear();
+  pendingFire = false;
   if (game.active && !game.paused) {
     game.togglePause();
     syncUi();
@@ -716,18 +735,20 @@ let accumulator = 0;
 function frame(timestamp) {
   const dt = Math.min((timestamp - (previousTime ?? timestamp)) / 1000, 0.1);
   previousTime = timestamp;
-  if (game.state === "briefing") {
+  if (game.state === "briefing" || game.paused) {
+    accumulator = 0;
     requestAnimationFrame(frame);
     return;
   }
-  if (!game.paused) clock += dt;
+  clock += dt;
   accumulator += dt;
   while (accumulator >= 1 / 120) {
     game.step(1 / 120, {
       up: keys.has("ArrowUp") || keys.has("KeyW"),
       down: keys.has("ArrowDown") || keys.has("KeyS"),
-      fire: keys.has("Space"),
+      fire: keys.has("Space") || pendingFire,
     });
+    pendingFire = false;
     accumulator -= 1 / 120;
   }
   syncUi();
