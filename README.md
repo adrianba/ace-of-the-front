@@ -2,9 +2,10 @@
 
 **There are plenty of good pilots. Then you meet an ace.**
 
-Two arcade campaigns, sixteen fictional aces. Fly a British biplane over
-the Western Front in WWI or a Spitfire against Messerschmitt Bf 109s in
-WWII. Each campaign has eight sorties followed by veteran rematches.
+Three arcade campaigns, 24 fictional aces. Fly a British biplane over
+the Western Front in WWI, a Spitfire against Messerschmitt Bf 109s in
+WWII, or a US Navy F/A-18 Hornet against Iraqi MiG-21s in Desert Storm.
+Each campaign has eight sorties followed by veteran rematches.
 
 ## Fly
 
@@ -21,7 +22,7 @@ public production hosting.
 
 | Key | Action |
 | --- | --- |
-| 1 / 2 | Choose WWI / WWII at the briefing |
+| 1 / 2 / 3 | Choose WWI / WWII / Desert Storm at the briefing |
 | Up / Down or W / S | Change altitude |
 | Space | Fire in short bursts (holding overheats the gun) |
 | Enter | Launch / next mission / retry |
@@ -39,7 +40,7 @@ mission with full hull; only score from completed missions is kept.
 Launching a campaign requests fullscreen if your browser allows it. Press
 Escape to leave fullscreen or P to pause. The briefing remembers your last
 choice. Pause or finish a sortie and
-select **End run & choose campaign** to start over in either era. Each has
+select **End run & choose campaign** to start over in any era. Each has
 its own browser-local best score; existing records stay with WWI. Reloading
 starts a new run.
 
@@ -51,6 +52,11 @@ shot count, accuracy, jams and damage. Bonuses are banked on victory only.
 WWII increases flight and projectile speeds while keeping the same gun heat
 and warning times. Watch the foreground ridges, trees and bright waterline.
 Ships, distant cliffs, villages, hangars and mountains are scenery.
+
+**Desert Storm:** Fly above dunes, Gulf waters, canyon ridges and burning
+oilfields. Cyan rings replace barrage balloons. Fly through one for 150
+points and a cool gun, or skip it to stay on a MiG's tail. A ring won't
+clear an existing jam. Rings disappear when the ace arrives.
 
 Python handles local serving; native JavaScript/Canvas handles real-time
 gameplay. Detailed vector aircraft, layered scenery, smoke, and synthesized

@@ -52,6 +52,21 @@ const WWII = [
 }));
 
 const WESTERN_FRONT = ACES.map((ace, i) => ({ ace, mission: MISSIONS[i], terrain: "front" }));
+const DESERT_STORM = [
+  ["Dune patrol", "dunes", "Sami", "Sirocco", "Hadi", "#a03e30"],
+  ["Salt horizon", "gulf", "Nabil", "Osprey", "Karim", "#285967"],
+  ["Red canyon", "wadi", "Faris", "Scorpion", "Nuri", "#994d23"],
+  ["Burning sky", "oilfield", "Zaid", "Ember", "Salim", "#903c44"],
+  ["Shifting sands", "dunes", "Rami", "Phantom", "Aziz", "#594775"],
+  ["Gulf thunder", "gulf", "Adil", "Breaker", "Jasim", "#255474"],
+  ["Razor ridge", "wadi", "Khalil", "Harrier", "Zaki", "#376554"],
+  ["Black sunrise", "oilfield", "Tariq", "Jackal", "Mazin", "#38374b"],
+].map(([mission, terrain, first, call, last, color], i) => ({
+  mission, terrain,
+  ace: { ...ACES[i], name: `${first} "${call}" ${last}`, short: call.toUpperCase(), color },
+}));
+const campaigns = { wwi: WESTERN_FRONT, wwii: WWII, desert: DESERT_STORM };
+export const GATE_RADIUS = 32;
 export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 export function seededRandom(seed = 1917) {
@@ -63,10 +78,10 @@ export function seededRandom(seed = 1917) {
 
 export function difficulty(level, era = "wwi") {
   const rank = Math.min(Math.max(1, level), 12);
-  const pace = era === "wwii" ? 1.1 : 1;
+  const pace = era === "desert" ? 1.16 : era === "wwii" ? 1.1 : 1;
   return {
     duration: 36 + Math.min(level, 4) * 3,
-    scrollSpeed: (115 + rank * 5) * pace,
+    scrollSpeed: (115 + rank * 5) * (era === "desert" ? 1.55 : pace),
     enemySpeed: (150 + rank * 9) * pace,
     climbSpeed: 310 * pace,
     shotSpeed: 740 * pace,
@@ -81,6 +96,10 @@ export function difficulty(level, era = "wwi") {
 export const WATERLINE = 553;
 
 export function groundHeight(worldX, terrain = "front") {
+  if (terrain === "dunes") return 518 + 29 * Math.sin(worldX * 0.009) + 8 * Math.sin(worldX * 0.018);
+  if (terrain === "wadi") return 541 - 79 * clamp(1.6 * Math.sin(worldX * 0.006), 0, 1);
+  if (terrain === "oilfield") return 527 + 14 * Math.cos(worldX * 0.006) + 6 * Math.sin(worldX * 0.014);
+  if (terrain === "gulf") return WATERLINE - Math.max(0, 54 * Math.cos(worldX * 0.004));
   if (terrain === "coast") {
     const cliff = clamp((Math.cos(worldX * 0.0036) - 0.48) * 4, 0, 1);
     return WATERLINE - cliff * (72 + 7 * Math.sin(worldX * 0.012));
@@ -107,7 +126,7 @@ function overlap(a, b, xRadius, yRadius) {
 export class Game {
   constructor(random = Math.random, era = "wwi") {
     this.random = random;
-    this.era = era === "wwii" ? "wwii" : "wwi";
+    this.era = Object.hasOwn(campaigns, era) ? era : "wwi";
     this.level = 1;
     this.score = 0;
     this.bankedScore = 0;
@@ -119,6 +138,7 @@ export class Game {
     this.player = this.newPlayer(0);
     this.enemies = [];
     this.balloons = [];
+    this.gates = [];
     this.bullets = [];
     this.events = [];
     this.boss = null;
@@ -126,7 +146,7 @@ export class Game {
   }
 
   get sortie() {
-    const roster = this.era === "wwii" ? WWII : WESTERN_FRONT;
+    const roster = campaigns[this.era];
     return roster[(this.level - 1) % roster.length];
   }
 
@@ -178,6 +198,9 @@ export class Game {
     this.boss = null;
     this.enemyTimer = 1.5;
     this.balloonTimer = 3;
+    this.gates = [];
+    this.gateTimer = 2;
+    this.gatesCleared = 0;
     this.emit("launch");
   }
 
@@ -192,6 +215,7 @@ export class Game {
     const worldX = x + this.scroll;
     const { terrain } = this.sortie;
     let top = groundHeight(worldX, terrain);
+    if (this.era === "desert") return top;
     const nearby = Math.floor(worldX / 155);
     for (let i = nearby - 1; i <= nearby + 1; i += 1) {
       const tree = treeAt(i, terrain);
@@ -246,6 +270,7 @@ export class Game {
     this.introTimer = 2.8;
     this.enemies = [];
     this.balloons = [];
+    this.gates = [];
     this.bullets = [];
     this.boss = {
       x: WIDTH + 80, y: 295, age: 0, movementTime: 0,
@@ -330,6 +355,24 @@ export class Game {
     this.emit("victory", { x: this.boss.x, y: this.boss.y });
   }
 
+  updateGates(dt) {
+    this.gateTimer -= dt;
+    if (this.gateTimer <= 0 && this.config.duration - this.time > (WIDTH - this.player.x) / this.config.scrollSpeed + 1) {
+      this.gates.push({ x: WIDTH + 35, y: 115 + this.random() * 290 });
+      this.gateTimer = 6;
+    }
+    for (const gate of this.gates) {
+      gate.x -= this.config.scrollSpeed * dt;
+      if (gate.x <= this.player.x && Math.abs(this.player.y - gate.y) <= GATE_RADIUS) {
+        this.gatesCleared += 1;
+        this.score += 150;
+        if (!this.player.overheated) this.player.heat = 0;
+        this.emit("gate", { x: gate.x, y: gate.y });
+      }
+    }
+    this.gates = this.gates.filter((gate) => gate.x > this.player.x);
+  }
+
   step(dt, input = {}) {
     if (!this.active || this.paused) return;
     dt = clamp(dt, 0, 0.05);
@@ -373,14 +416,18 @@ export class Game {
         this.beginAce();
       } else {
         this.enemyTimer -= dt;
-        this.balloonTimer -= dt;
         if (this.enemyTimer <= 0) {
           this.spawnEnemy();
           this.enemyTimer = this.config.enemyInterval * (0.85 + this.random() * 0.3);
         }
-        if (this.balloonTimer <= 0) {
-          this.balloons.push({ x: WIDTH + 65, y: 90 + this.random() * 95 });
-          this.balloonTimer = this.config.balloonInterval * (0.9 + this.random() * 0.2);
+        if (this.era === "desert") {
+          this.updateGates(dt);
+        } else {
+          this.balloonTimer -= dt;
+          if (this.balloonTimer <= 0) {
+            this.balloons.push({ x: WIDTH + 65, y: 90 + this.random() * 95 });
+            this.balloonTimer = this.config.balloonInterval * (0.9 + this.random() * 0.2);
+          }
         }
       }
     } else if (this.state === "aceIntro") {

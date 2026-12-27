@@ -1,6 +1,16 @@
 import { Game, WIDTH, HEIGHT, MAX_HULL, ACES, groundHeight, repairNote, treeAt, clamp } from "./engine.mjs";
 import { FlightAudio } from "./audio.mjs";
 import { drawLandscape, drawMonoplane } from "./wwii.mjs";
+import { drawDesert, drawJet, drawGate } from "./desert.mjs";
+
+const briefings = {
+  wwi: { theatre: "WESTERN FRONT", date: "1917", squadron: "RFC · B.E. SQUADRON",
+    matchup: "British biplane vs. German patrols · Classic flight", tip: "KEEP LOW OF THE BALLOONS. HIGH OF THE TREES." },
+  wwii: { theatre: "EUROPE", date: "1940–45", squadron: "RAF · SPITFIRE",
+    matchup: "Spitfire vs. Messerschmitt Bf 109 · Faster pursuit", tip: "SPITFIRE / WATCH THE TERRAIN AND BALLOON BELT." },
+  desert: { theatre: "DESERT STORM", date: "1991", squadron: "US NAVY · F/A-18 HORNET",
+    matchup: "American F/A-18 Hornet vs. Iraqi MiG-21s · Jet combat", tip: "FLY THROUGH CYAN RINGS FOR +150 AND GUN COOLING." },
+};
 
 export let game = new Game(Math.random, readStorage("ace-era", "wwi"));
 const $ = (id) => document.getElementById(id);
@@ -29,7 +39,7 @@ function writeStorage(key, value) {
 }
 
 function bestKey() {
-  return game.era === "wwii" ? "ace-best-wwii" : "ace-best";
+  return game.era === "wwi" ? "ace-best" : `ace-best-${game.era}`;
 }
 
 function readBest() {
@@ -120,8 +130,8 @@ syncAudioButtons();
 
 document.addEventListener("keydown", (event) => {
   const code = event.code;
-  if (game.state === "briefing" && ["Digit1", "Digit2"].includes(code) && !event.repeat) {
-    briefing(code === "Digit2" ? "wwii" : "wwi");
+  if (game.state === "briefing" && ["Digit1", "Digit2", "Digit3"].includes(code) && !event.repeat) {
+    briefing(document.querySelectorAll("[data-era]")[Number(code.slice(-1)) - 1].dataset.era);
     return;
   }
   if (["Space", "ArrowUp", "ArrowDown", "Enter", "KeyW", "KeyS", "KeyP", "Escape", "KeyM", "KeyN"].includes(code)) {
@@ -191,6 +201,9 @@ function consumeEvents() {
       particles.length = 0;
       announcementTimer = 4;
       announce(`Mission ${game.level}: ${game.mission}. Survive the patrol, then defeat the ace.`);
+    } else if (event.type === "gate") {
+      burst(event.x, event.y, 12, ["#85ffff", "#ffffff"], 90);
+      announce("Ring cleared. 150 points.");
     } else if (event.type === "overheat") {
       announce("Gun overheated. Release fire and let it cool.");
     } else if (event.type === "gunReady") {
@@ -201,7 +214,7 @@ function consumeEvents() {
 
 function syncUi() {
   mixer.update(game);
-  const wwii = game.era === "wwii";
+  const info = briefings[game.era];
   if (game.active && !game.paused) {
     const { jams, damage, shots } = game.stats;
     const aim = jams ? "JAMMED THIS SORTIE" : shots ? `${game.accuracy}% HITS / 40% GOAL` : "40% HIT GOAL";
@@ -214,8 +227,9 @@ function syncUi() {
     const show = game.paused || !game.active;
     const selecting = game.state === "briefing";
     document.body.classList.toggle("on-title", selecting);
-    $("theatre").textContent = wwii ? "EUROPE, 1940–45" : "WESTERN FRONT, 1917";
-    $("squadron").textContent = wwii ? "RAF · SPITFIRE" : "RFC · B.E. SQUADRON";
+    document.body.classList.toggle("desert", game.era === "desert");
+    $("theatre").textContent = `${info.theatre}, ${info.date}`;
+    $("squadron").textContent = info.squadron;
     $("campaigns").hidden = !selecting;
     $("hangar").hidden = !show || selecting;
     $("report").hidden = !show || selecting;
@@ -224,6 +238,7 @@ function syncUi() {
       const { shots, hits, jams, damage } = game.stats;
       const awards = game.bonuses.map(({ name, points }) => `${name} +${points}`).join(" · ");
       $("report").textContent = `${hits}/${shots} hits · ${game.accuracy}% accuracy · ${jams} jams · ${damage} damage\n${awards || "Targets: 40% hits without a jam · No damage"}`;
+      if (game.era === "desert") $("report").textContent += `\nRings: ${game.gatesCleared} · +${game.gatesCleared * 150} points`;
     }
     $("overlay").hidden = !show;
     $("briefing-controls").hidden = game.state !== "briefing" || game.paused;
@@ -233,13 +248,12 @@ function syncUi() {
       for (const button of document.querySelectorAll("[data-era]")) {
         button.setAttribute("aria-pressed", String(button.dataset.era === game.era));
       }
-      $("overlay-kicker").textContent = "Two campaigns · Sixteen aces";
+      $("overlay-kicker").textContent = "Three campaigns · 24 aces";
       $("overlay-title").innerHTML = "Ace <span>of<br>the</span> Front";
       $("overlay-title").setAttribute("aria-label", "Ace of the Front");
-      const matchup = wwii ? "Spitfire vs. Messerschmitt Bf 109 · Faster pursuit" : "British biplane vs. German patrols · Classic flight";
-      $("overlay-body").textContent = matchup;
+      $("overlay-body").textContent = info.matchup;
       $("launch").textContent = "Take to the skies →";
-      $("overlay-footnote").textContent = `ENTER TO LAUNCH · ${game.era.toUpperCase()} BEST ${best.toLocaleString()} · UNLIMITED RETRIES`;
+      $("overlay-footnote").textContent = `ENTER TO LAUNCH · ${game.era === "desert" ? info.theatre : game.era.toUpperCase()} BEST ${best.toLocaleString()} · UNLIMITED RETRIES`;
     } else if (game.paused) {
       $("overlay-kicker").textContent = "HOLDING PATTERN";
       $("overlay-title").textContent = "Take a breath, pilot.";
@@ -288,10 +302,11 @@ function syncUi() {
   $("objective").textContent = game.state === "boss" ? `DUEL: ${game.ace.tell.toUpperCase()}`
     : game.state === "debrief" ? "MISSION COMPLETE. YOUR SCORE IS BANKED."
     : game.state === "gameover" ? "A FRESH AIRCRAFT IS READY. TRY AGAIN."
+    : game.era === "desert" ? `CYAN RINGS: ${game.gatesCleared ?? 0} · +150 EACH · COOL BEFORE A JAM`
     : "YOUR ORDERS: SURVIVE THE PATROL. DEFEAT THE ACE.";
   $("countdown").textContent = game.state === "boss" ? `ACE HULL ${Math.max(0, game.boss.hp)} / ${game.boss.maxHp}`
     : game.state === "playing" ? `ACE IN ${Math.max(0, Math.ceil(game.config.duration - game.time))}s`
-    : `${wwii ? "EUROPE" : "WESTERN FRONT"} / SECTOR ${String(game.level).padStart(2, "0")}`;
+    : `${info.theatre} / SECTOR ${String(game.level).padStart(2, "0")}`;
   $("flight-status").textContent = game.paused ? "HOLDING PATTERN"
     : game.state === "playing" ? `PATROL / ALT ${Math.round((HEIGHT - game.player.y) * 5)} FT`
     : game.state === "boss" ? "KEEP YOUR NERVE"
@@ -334,6 +349,10 @@ function hillLayer(base, amplitude, frequency, scroll, color) {
 }
 
 function drawBackground() {
+  if (game.era === "desert") {
+    drawDesert(ctx, game.scroll, game.sortie.terrain, game.level);
+    return;
+  }
   const palettes = [
     ["#91bdce", "#d4d8c0", "#e1cfa0"], ["#9ab8c1", "#c5d0ba", "#dbc79d"],
     ["#9cbbb8", "#c6cdb1", "#d7c292"], ["#ab9da9", "#e2b6a2", "#e9c18e"],
@@ -487,8 +506,9 @@ function drawPlane(x, y, { british = false, ace = false, armored = false, tilt =
   const scale = ace ? 1.25 : british ? 1 : 0.94;
   ctx.scale(scale, scale);
   if (invulnerable) ctx.globalAlpha = 0.48 + Math.sin(clock * 28) * 0.2;
-  if (game.era === "wwii") {
-    drawMonoplane(ctx, british, ace ? game.ace.color : null, armored, clock);
+  if (game.era !== "wwi") {
+    const drawAircraft = game.era === "desert" ? drawJet : drawMonoplane;
+    drawAircraft(ctx, british, ace ? game.ace.color : null, armored, clock);
     ctx.restore();
     return;
   }
@@ -583,7 +603,8 @@ function drawWarning() {
   if (!warning || game.state !== "boss") return;
   ctx.save();
   const charge = 1 - warning.remaining / warning.duration;
-  ctx.strokeStyle = `rgba(154, 87, 30, ${0.38 + charge * 0.48})`;
+  ctx.strokeStyle = game.era === "desert" ? `rgba(86, 26, 24, ${0.65 + charge * 0.35})`
+    : `rgba(154, 87, 30, ${0.38 + charge * 0.48})`;
   ctx.lineWidth = 1.5 + charge;
   ctx.setLineDash([9, 7]);
   ctx.lineDashOffset = -clock * 20;
@@ -592,6 +613,13 @@ function drawWarning() {
     ctx.moveTo(warning.x, warning.y);
     ctx.lineTo(warning.x + Math.cos(angle) * 1400, warning.y + Math.sin(angle) * 1400);
     ctx.stroke();
+    if (game.era === "desert") {
+      ctx.save();
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = "#ffd581";
+      ctx.stroke();
+      ctx.restore();
+    }
   }
   ctx.setLineDash([]);
   ctx.strokeStyle = "#e6b56c";
@@ -620,6 +648,7 @@ function draw(dt) {
     }
   }
   for (const balloon of game.balloons) drawBalloon(balloon);
+  for (const gate of game.gates) drawGate(ctx, gate);
   drawWarning();
   for (const enemy of game.enemies) drawPlane(enemy.x, enemy.y, { armored: enemy.armored, tilt: Math.cos(enemy.age * 1.6 + enemy.phase) * -0.08 });
   if (game.boss && ["aceIntro", "boss"].includes(game.state)) {
@@ -664,10 +693,15 @@ function draw(dt) {
     ctx.globalAlpha = Math.min(1, announcementTimer);
     ctx.textAlign = "center";
     ctx.fillStyle = "#314c4a";
+    if (game.era === "desert") {
+      ctx.fillStyle = "#162a39cc";
+      ctx.fillRect(WIDTH / 2 - 184, 40, 368, 50);
+      ctx.fillStyle = "#ffedc6";
+    }
     ctx.font = "12px monospace";
     ctx.fillText(`SORTIE ${String(game.level).padStart(2, "0")}  /  ${game.mission.toUpperCase()}`, WIDTH / 2, 58);
     ctx.font = "11px monospace";
-    ctx.fillText(game.era === "wwii" ? "SPITFIRE / WATCH THE TERRAIN AND BALLOON BELT." : "KEEP LOW OF THE BALLOONS. HIGH OF THE TREES.", WIDTH / 2, 79);
+    ctx.fillText(briefings[game.era].tip, WIDTH / 2, 79);
     ctx.restore();
   }
   if (!game.paused) {

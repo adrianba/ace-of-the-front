@@ -57,7 +57,7 @@ def test_title_posters_fit_and_launch_without_motion(page, game_url, width, heig
     page.goto(game_url)
     expect(page.locator("#sky")).to_be_hidden()
     expect(page.locator("#campaigns")).to_have_css("animation-name", "none")
-    for era in ["wwi", "wwii"]:
+    for era in ["wwi", "wwii", "desert"]:
         poster = page.locator(f"[data-era={era}]")
         expect(poster).to_be_in_viewport(ratio=1)
         assert poster.locator("img").evaluate("img => img.naturalWidth > 0")
@@ -67,7 +67,46 @@ def test_title_posters_fit_and_launch_without_motion(page, game_url, width, heig
     page.keyboard.press("Enter")
     expect(page.locator("#campaigns")).to_be_hidden()
     expect(page.locator("#sky")).to_be_visible()
-    expect(page.locator("#mission")).to_have_text("Channel watch")
+    expect(page.locator("#mission")).to_have_text("Dune patrol")
+
+
+def test_desert_sorties_rings_and_record(page, game_url):
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(game_url)
+    page.keyboard.press("3")
+    expect(page.locator("#overlay-body")).to_contain_text("Iraqi MiG-21s")
+    page.reload()
+    expect(page.locator("[data-era=desert]")).to_have_attribute("aria-pressed", "true")
+    page.keyboard.press("Enter")
+    expect(page.locator("#squadron")).to_contain_text("F/A-18")
+    page.evaluate(
+        """async () => {
+            const {game} = await import('/game.mjs');
+            game.gates.push({x: 182, y: game.player.y});
+        }"""
+    )
+    expect(page.locator("#score")).to_have_text("000150")
+    for level, call in [(1, "SIROCCO"), (2, "OSPREY"), (3, "SCORPION"), (8, "JACKAL")]:
+        page.evaluate(
+            """async level => {
+                const {game} = await import('/game.mjs');
+                game.level = level;
+                game.beginAce();
+                game.state = 'boss';
+                game.boss.x = 865;
+                game.prepareAttack();
+            }""",
+            level,
+        )
+        expect(page.locator("#boss-label")).to_have_text(f"{call} / ENEMY ACE")
+    page.keyboard.press("p")
+    expect(page.locator("#report")).to_contain_text("Rings: 1")
+    page.locator("#hangar").click()
+    for key, score in [("1", "000000"), ("2", "000000"), ("3", "000150")]:
+        page.keyboard.press(key)
+        expect(page.locator("#best")).to_have_text(score)
+    assert errors == []
 
 
 def test_campaign_selection_terrain_and_separate_records(page, game_url, tmp_path):

@@ -323,6 +323,42 @@ function flyCampaign(era) {
 
 test("a burst-firing pilot can clear WWI with bounded retries", () => flyCampaign("wwi"));
 test("a burst-firing pilot can clear WWII with bounded retries", () => flyCampaign("wwii"));
+test("a burst-firing pilot can clear Desert Storm with bounded retries", () => flyCampaign("desert"));
+
+test("Desert Storm replaces balloons with optional cooling rings and clears them for duels", () => {
+  const game = new Game(seededRandom(), "desert");
+  game.launch();
+  game.enemyTimer = 100;
+  advance(game, 4);
+  assert.equal(game.balloons.length, 0);
+  assert.equal(game.gates.length, 1);
+  game.player.y = game.gates[0].y;
+  game.gates[0].x = game.player.x + 1;
+  game.player.heat = 0.7;
+  advance(game, 0.1);
+  assert.equal(game.player.heat, 0);
+  assert.equal(game.score, 150);
+  assert.equal(game.gatesCleared, 1);
+  game.gates.push({ x: 181, y: game.player.y + 33 });
+  advance(game, 0.1);
+  assert.equal(game.score, 150);
+  assert.equal(game.health, 5);
+  game.player.overheated = true;
+  game.player.heat = 1;
+  game.gates.push({ x: 181, y: game.player.y });
+  advance(game, 0.1);
+  assert.equal(game.player.overheated, true);
+  assert.equal(game.score, 300);
+  game.gates.push({ x: 700, y: 250 });
+  game.beginAce();
+  assert.equal(game.gates.length, 0);
+  game.health = 1;
+  game.player.invulnerable = 0;
+  game.damage("gunfire");
+  game.launch();
+  assert.equal(game.gatesCleared, 0);
+  assert.equal(game.score, 0);
+});
 
 test("WWII has distinct rivals and missions, familiar tells and faster movement", () => {
   const game = new Game(seededRandom(), "wwii");

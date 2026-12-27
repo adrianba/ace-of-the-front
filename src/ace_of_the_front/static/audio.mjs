@@ -122,21 +122,24 @@ export class FlightAudio {
     } else if (kind === "overheat") {
       noise(0.65, 0.12, 3500);
       this.note(220, 0.4, 0.075, { type: "square", end: 60 });
+    } else if (kind === "gate") {
+      this.note(784, 0.14, 0.05);
+      this.note(1175, 0.22, 0.045, { when: now + 0.08 });
     } else if (kind === "gunReady") {
       this.note(660, 0.15, 0.045, { end: 990 });
     }
   }
 
-  startEngine() {
+  startEngine(jet) {
     if (this.engine || !this.sound || this.context?.state !== "running") return;
     const context = this.context;
     const source = context.createOscillator();
     const filter = context.createBiquadFilter();
     const gain = context.createGain();
-    source.type = "sawtooth";
+    source.type = jet ? "sine" : "sawtooth";
     source.frequency.value = 48;
     filter.type = "lowpass";
-    filter.frequency.value = 160;
+    filter.frequency.value = jet ? 700 : 160;
     gain.gain.value = 0.025;
     source.connect(filter).connect(gain).connect(this.effects);
     this.track(source, gain, filter, false);
@@ -165,12 +168,13 @@ export class FlightAudio {
       return;
     }
     this.flying = true;
-    this.startEngine();
-    const enginePitch = game.era === "wwii" ? 72 : 48;
+    const jet = game.era === "desert";
+    this.startEngine(jet);
+    const enginePitch = jet ? 146 : game.era === "wwii" ? 72 : 48;
     if (this.engine) this.engine.source.frequency.setTargetAtTime(enginePitch - game.player.tilt * 35, context.currentTime, 0.15);
     if (!this.music) { this.nextBeat = 0; return; }
     const duel = game.state === "boss" || game.state === "aceIntro";
-    const step = 60 / (duel ? 150 : 124) / 4;
+    const step = 60 / ((duel ? 150 : 124) + (jet ? 10 : 0)) / 4;
     if (this.nextBeat < context.currentTime) this.nextBeat = context.currentTime;
     while (this.nextBeat < context.currentTime + 0.12) {
       const beat = this.beat++;

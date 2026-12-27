@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#172a2c">
-  <meta name="description" content="Fly a WWI biplane or WWII Spitfire in two arcade campaigns against sixteen fictional aces.">
+  <meta name="description" content="Fly a biplane, Spitfire or F/A-18 Hornet in three arcade campaigns against 24 fictional aces.">
   <title>Ace of the Front</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23172a2c'/%3E%3Cpath d='M4 13h24v4H4zM14 4h4v24h-4z' fill='%23e4b96c'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/style.css">
@@ -19,7 +19,7 @@
     </header>
     <section class="title-row" aria-labelledby="game-title">
       <div><p class="eyebrow">GOOD PILOTS WIN DOGFIGHTS.</p><h1 id="game-title">Then you meet an <em>ace.</em></h1></div>
-      <p class="intro">Two campaigns. Sixteen rival aces.<br>Keep your nerve. Learn their tells.</p>
+      <p class="intro">Three campaigns. 24 rival aces.<br>Keep your nerve. Learn their tells.</p>
     </section>
     <section class="flight-deck" aria-label="Ace of the Front game">
       <div class="instrument-bar">
@@ -37,7 +37,7 @@
         </canvas>
         <div id="overlay" class="overlay">
           <div class="briefing-card">
-            <p id="overlay-kicker" class="eyebrow">TWO CAMPAIGNS / SIXTEEN ACES</p>
+            <p id="overlay-kicker" class="eyebrow">THREE CAMPAIGNS / 24 ACES</p>
             <h2 id="overlay-title">Ace of the Front</h2>
             <div id="campaigns" role="group" aria-label="Choose campaign">
               <button data-era="wwi" aria-label="1 · WWI / Biplane">
@@ -51,6 +51,12 @@
                 <span class="era-label"><span class="era-date">1940–45 &nbsp; / &nbsp; WWII</span>
                   <strong>European Skies</strong><span class="aircraft">Royal Air Force · Spitfire</span></span>
                 <span class="era-key">2</span>
+              </button>
+              <button data-era="desert" aria-label="3 · Desert Storm / F/A-18 Hornet">
+                <img src="/desert-storm.svg" alt="">
+                <span class="era-label"><span class="era-date">1991 &nbsp; / &nbsp; Gulf War</span>
+                  <strong>Desert Storm</strong><span class="aircraft">US Navy · F/A-18 Hornet</span></span>
+                <span class="era-key">3</span>
               </button>
             </div>
             <p id="overlay-body"></p>
@@ -71,7 +77,7 @@
       <div class="mission-progress"><div id="progress-fill"></div></div>
       <div class="flight-footer"><span id="objective">YOUR ORDERS: SURVIVE THE PATROL. DEFEAT THE ACE.</span><span id="countdown">FIRST LIGHT / SECTOR 01</span></div>
     </section>
-    <footer class="page-footer"><p><kbd>↑</kbd> <kbd>↓</kbd> / <kbd>W</kbd> <kbd>S</kbd> FLY <span>·</span> <kbd>SPACE</kbd> BURST FIRE <span>·</span> <kbd>P</kbd> PAUSE <span>·</span> <kbd>M</kbd> SOUND <span>·</span> <kbd>N</kbd> MUSIC</p><p>FICTIONAL ACES. REAL NERVES. <span>ORIGINAL SYNTH AUDIO / SIXTEEN RIVALS / ONE SKY</span></p></footer>
+    <footer class="page-footer"><p><kbd>↑</kbd> <kbd>↓</kbd> / <kbd>W</kbd> <kbd>S</kbd> FLY <span>·</span> <kbd>SPACE</kbd> BURST FIRE <span>·</span> <kbd>P</kbd> PAUSE <span>·</span> <kbd>M</kbd> SOUND <span>·</span> <kbd>N</kbd> MUSIC</p><p>FICTIONAL ACES. REAL NERVES. <span>ORIGINAL SYNTH AUDIO / 24 RIVALS / ONE SKY</span></p></footer>
     <p id="announcements" class="sr-only" role="status" aria-live="polite"></p>
     <noscript><p class="noscript">JavaScript is required to fly this game.</p></noscript>
   </main>

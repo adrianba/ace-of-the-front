@@ -12,6 +12,8 @@ import pytest
         ("/launch.css", "text/css", b".on-title"),
         ("/western-front.svg", "image/svg+xml", b"<svg"),
         ("/channel.svg", "image/svg+xml", b"<svg"),
+        ("/desert-storm.svg", "image/svg+xml", b"<svg"),
+        ("/desert.mjs", "text/javascript", b"export function drawJet"),
         ("/engine.mjs", "text/javascript", b"export class Game"),
         ("/game.mjs", "text/javascript", b"requestAnimationFrame(frame)"),
         ("/audio.mjs", "text/javascript", b"export class FlightAudio"),

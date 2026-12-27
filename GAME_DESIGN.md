@@ -2,9 +2,9 @@
 
 **There are plenty of good pilots. Then you meet an ace.**
 
-A brisk, browser-based side-scroller with two fictional campaigns.
-You fly a British biplane in 1917 or a Spitfire in WWII, slip beneath
-barrage balloons, and skim rolling, tree-lined hills. Surviving the patrol
+A brisk, browser-based side-scroller with three fictional campaigns.
+You fly a British biplane in 1917, a Spitfire in WWII or an American
+F/A-18 Hornet in Desert Storm. Surviving the patrol
 earns you a duel with someone who flies very differently.
 
 ## The promise
@@ -49,7 +49,7 @@ hits, surprise instant kills, or historical knowledge required.
 
 ## WWII: European skies
 
-Choose 1 (WWI) or 2 (WWII) at briefing, or use the campaign buttons.
+Choose 1 (WWI), 2 (WWII) or 3 (Desert Storm) at briefing, or use the posters.
 WWII uses original single-wing Spitfire and Messerschmitt Bf 109 silhouettes.
 Climb, scrolling, patrol speed and base projectile speed rise by 10%.
 The engine pitch rises, but the gun, recovery windows, warning times and
@@ -70,7 +70,33 @@ Only the foreground terrain, its trees and the foaming waterline collide.
 Distant ships, buildings and peaks have no hitboxes. The renderer and
 simulation sample the same terrain profile.
 
-After mission eight in either campaign, repeat its roster as veteran sorties with higher pressure.
+## Desert Storm: Gulf skies, 1991
+
+The US Navy F/A-18 faces Iraqi MiG-21s. Scrolling is 55% faster than WWI,
+but climb, patrol and base projectile speeds increase by just 16%. The
+same eight attack patterns retain their full warning time. The illuminated
+foreground ridge and Gulf waterline collide; distant mesas, ships, smoke
+and oil derricks are scenery.
+
+| Sortie | Landscape | Fictional rival |
+| --- | --- | --- |
+| Dune patrol | Dunes | Sami “Sirocco” Hadi |
+| Salt horizon | Gulf coast | Nabil “Osprey” Karim |
+| Red canyon | Wadi | Faris “Scorpion” Nuri |
+| Burning sky | Oilfields | Zaid “Ember” Salim |
+| Shifting sands | Dunes | Rami “Phantom” Aziz |
+| Gulf thunder | Gulf coast | Adil “Breaker” Jasim |
+| Razor ridge | Wadi | Khalil “Harrier” Zaki |
+| Black sunrise | Oilfields | Tariq “Jackal” Mazin |
+
+Instead of balloons, optional cyan rings reward breaking pursuit. Cross
+the opening for 150 points and a full heat reset unless already jammed.
+Missing has no penalty. Rings clear before the duel, and their points
+follow the usual banking and retry rules.
+
+## Veteran progression
+
+After mission eight in any campaign, repeat its roster as veteran sorties with higher pressure.
 Spawn rates, shot speed, enemy durability, and ace health scale with mission,
 but speed and density are capped to retain readable, survivable play. Ace
 health has a second-half enrage: shorter recovery, not an unannounced new rule.
@@ -108,13 +134,13 @@ The opening mission is an onboarding flight, not a tutorial wall. Early
 enemies wait before shooting. Retry is unlimited; there are no lives to buy,
 grinding, or progress penalties beyond unbanked points. A new campaign
 starts from mission one on page reload. The browser remembers the last
-campaign, both records and audio preferences, not mission progress.
+campaign, all three records and audio preferences, not mission progress.
 
 ## Prototype boundary
 
 Included: keyboard play, layered synthesized gunfire, impacts and explosions,
 a quiet pitch-responsive engine, original arcade music with bass and drums,
-sixteen aces, heat-limited gunnery, detailed vector aircraft, parallax villages
+24 aces, heat-limited gunnery, detailed vector aircraft, parallax villages
 and fields, exhaust and damage smoke, endless capped progression, scoring, hull, repairs,
 retry, pause, automatic pause on focus loss, and local best score.
 Music defaults on after launch; N toggles music and M toggles effects/engine
