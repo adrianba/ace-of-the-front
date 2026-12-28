@@ -172,7 +172,7 @@ export class FlightAudio {
       return;
     }
     this.flying = true;
-    const jet = game.era === "desert";
+    const jet = game.era === "desert" || game.era === "korea";
     this.startEngine(jet);
     const enginePitch = jet ? 146 : game.era === "wwii" ? 72 : 48;
     if (this.engine) this.engine.source.frequency.setTargetAtTime(enginePitch - game.player.tilt * 35, context.currentTime, 0.15);

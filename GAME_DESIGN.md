@@ -2,9 +2,9 @@
 
 **There are plenty of good pilots. Then you meet an ace.**
 
-A brisk, browser-based side-scroller with three fictional campaigns.
-You fly a British biplane in 1917, a Spitfire in WWII or an American
-F/A-18 Hornet in Desert Storm. Surviving the patrol
+A brisk, browser-based side-scroller with four fictional campaigns.
+You fly a British biplane in 1917, a Spitfire in WWII, an American F-86
+Sabre in Korea or an American F/A-18 Hornet in Desert Storm. Surviving the patrol
 earns you a duel with someone who flies very differently.
 
 ## The promise
@@ -49,7 +49,7 @@ hits, surprise instant kills, or historical knowledge required.
 
 ## WWII: European skies
 
-Choose 1 (WWI), 2 (WWII) or 3 (Desert Storm) at briefing, or use the posters.
+Choose 1 (WWI), 2 (WWII), 3 (Korea) or 4 (Desert Storm) at briefing, or use the posters.
 WWII uses original single-wing Spitfire and Messerschmitt Bf 109 silhouettes.
 Climb, scrolling, patrol speed and base projectile speed rise by 10%.
 The engine pitch rises, but the gun, recovery windows, warning times and
@@ -69,6 +69,25 @@ attack sequences carry over from the corresponding WWI sorties.
 Only the foreground terrain, its trees and the foaming waterline collide.
 Distant ships, buildings and peaks have no hitboxes. The renderer and
 simulation sample the same terrain profile.
+
+## Korean War: Korean skies, 1950–53
+
+The US Air Force F-86 Sabre faces North Korean MiG-15s over snowy ridges,
+valleys and coasts. Flight and projectile speeds are 13% higher than WWI;
+the gun and ace warning times remain unchanged. No balloons or cooling
+rings appear. The foreground ridge, waterline and trees collide, while the
+distant mountains are scenery.
+
+| Sortie | Landscape | Fictional rival |
+| --- | --- | --- |
+| Morning patrol | Ridge | Min “Falcon” Kang |
+| Frozen river | Valley | Jin “Frost” Han |
+| Coastal sweep | Coast | Sung “Gull” Pak |
+| Mountain pass | Ridge | Tae “Shadow” Ri |
+| Northern watch | Valley | Jun “Vigil” Kim |
+| Silver wings | Coast | Hyun “Comet” Choe |
+| Winter crossing | Ridge | Chol “Northwind” O |
+| Last contrail | Valley | Yong “Thunder” Nam |
 
 ## Desert Storm: Gulf skies, 1991
 
@@ -134,13 +153,13 @@ The opening mission is an onboarding flight, not a tutorial wall. Early
 enemies wait before shooting. Retry is unlimited; there are no lives to buy,
 grinding, or progress penalties beyond unbanked points. A new campaign
 starts from mission one on page reload. The browser remembers the last
-campaign, all three records and audio preferences, not mission progress.
+campaign, all four records and audio preferences, not mission progress.
 
 ## Prototype boundary
 
 Included: keyboard play, layered synthesized gunfire, impacts and explosions,
 a quiet pitch-responsive engine, original arcade music with bass and drums,
-24 aces, heat-limited gunnery, detailed vector aircraft, parallax villages
+32 aces, heat-limited gunnery, detailed vector aircraft, parallax villages
 and fields, exhaust and damage smoke, endless capped progression, scoring, hull, repairs,
 retry, pause, automatic pause on focus loss, and local best score.
 Music defaults on after launch; N toggles music and M toggles effects/engine

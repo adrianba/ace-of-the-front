@@ -2,12 +2,15 @@ import { Game, WIDTH, HEIGHT, MAX_HULL, ACES, groundHeight, repairNote, treeAt, 
 import { FlightAudio } from "./audio.mjs";
 import { drawLandscape, drawMonoplane } from "./wwii.mjs";
 import { drawDesert, drawJet, drawGate } from "./desert.mjs";
+import { drawKorea, drawKoreanJet } from "./korea.mjs";
 
 const briefings = {
   wwi: { theatre: "WESTERN FRONT", date: "1917", squadron: "RFC · B.E. SQUADRON",
     matchup: "British biplane vs. German patrols · Classic flight", tip: "KEEP LOW OF THE BALLOONS. HIGH OF THE TREES." },
   wwii: { theatre: "EUROPE", date: "1940–45", squadron: "RAF · SPITFIRE",
     matchup: "Spitfire vs. Messerschmitt Bf 109 · Faster pursuit", tip: "SPITFIRE / WATCH THE TERRAIN AND BALLOON BELT." },
+  korea: { theatre: "KOREA", date: "1950–53", squadron: "USAF · F-86 SABRE",
+    matchup: "American F-86 Sabre vs. North Korean MiG-15s · Jet combat", tip: "WATCH THE SNOWY RIDGES. KEEP MOVING AGAINST THE MIGS." },
   desert: { theatre: "DESERT STORM", date: "1991", squadron: "US NAVY · F/A-18 HORNET",
     matchup: "American F/A-18 Hornet vs. Iraqi MiG-21s · Jet combat", tip: "FLY THROUGH CYAN RINGS FOR +150 AND GUN COOLING." },
 };
@@ -147,7 +150,7 @@ syncAudioButtons();
 
 document.addEventListener("keydown", (event) => {
   const code = event.code;
-  if (game.state === "briefing" && ["Digit1", "Digit2", "Digit3"].includes(code) && !event.repeat) {
+  if (game.state === "briefing" && ["Digit1", "Digit2", "Digit3", "Digit4"].includes(code) && !event.repeat) {
     briefing(document.querySelectorAll("[data-era]")[Number(code.slice(-1)) - 1].dataset.era);
     return;
   }
@@ -267,7 +270,7 @@ function syncUi() {
       for (const button of document.querySelectorAll("[data-era]")) {
         button.setAttribute("aria-pressed", String(button.dataset.era === game.era));
       }
-      $("overlay-kicker").textContent = "Three campaigns · 24 aces";
+      $("overlay-kicker").textContent = "Four campaigns · 32 aces";
       $("overlay-title").innerHTML = "Ace <span>of<br>the</span> Front";
       $("overlay-title").setAttribute("aria-label", "Ace of the Front");
       $("overlay-body").textContent = info.matchup;
@@ -368,6 +371,10 @@ function hillLayer(base, amplitude, frequency, scroll, color) {
 }
 
 function drawBackground() {
+  if (game.era === "korea") {
+    drawKorea(ctx, game.scroll, game.sortie.terrain, game.level);
+    return;
+  }
   if (game.era === "desert") {
     drawDesert(ctx, game.scroll, game.sortie.terrain, game.level);
     return;
@@ -526,7 +533,7 @@ function drawPlane(x, y, { british = false, ace = false, armored = false, tilt =
   ctx.scale(scale, scale);
   if (invulnerable) ctx.globalAlpha = 0.48 + Math.sin(clock * 28) * 0.2;
   if (game.era !== "wwi") {
-    const drawAircraft = game.era === "desert" ? drawJet : drawMonoplane;
+    const drawAircraft = game.era === "desert" ? drawJet : game.era === "korea" ? drawKoreanJet : drawMonoplane;
     drawAircraft(ctx, british, ace ? game.ace.color : null, armored, clock);
     ctx.restore();
     return;

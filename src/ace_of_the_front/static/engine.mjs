@@ -52,6 +52,19 @@ const WWII = [
 }));
 
 const WESTERN_FRONT = ACES.map((ace, i) => ({ ace, mission: MISSIONS[i], terrain: "front" }));
+const KOREA = [
+  ["Morning patrol", "korea-ridge", "Min", "Falcon", "Kang", "#b45c52"],
+  ["Frozen river", "korea-valley", "Jin", "Frost", "Han", "#6d8494"],
+  ["Coastal sweep", "korea-coast", "Sung", "Gull", "Pak", "#66817e"],
+  ["Mountain pass", "korea-ridge", "Tae", "Shadow", "Ri", "#a46c53"],
+  ["Northern watch", "korea-valley", "Jun", "Vigil", "Kim", "#6f7a94"],
+  ["Silver wings", "korea-coast", "Hyun", "Comet", "Choe", "#95705c"],
+  ["Winter crossing", "korea-ridge", "Chol", "Northwind", "O", "#638780"],
+  ["Last contrail", "korea-valley", "Yong", "Thunder", "Nam", "#856479"],
+].map(([mission, terrain, first, call, last, color], i) => ({
+  mission, terrain,
+  ace: { ...ACES[i], name: `${first} "${call}" ${last}`, short: call.toUpperCase(), color },
+}));
 const DESERT_STORM = [
   ["Dune patrol", "dunes", "Sami", "Sirocco", "Hadi", "#a03e30"],
   ["Salt horizon", "gulf", "Nabil", "Osprey", "Karim", "#285967"],
@@ -65,7 +78,7 @@ const DESERT_STORM = [
   mission, terrain,
   ace: { ...ACES[i], name: `${first} "${call}" ${last}`, short: call.toUpperCase(), color },
 }));
-const campaigns = { wwi: WESTERN_FRONT, wwii: WWII, desert: DESERT_STORM };
+const campaigns = { wwi: WESTERN_FRONT, wwii: WWII, korea: KOREA, desert: DESERT_STORM };
 export const GATE_RADIUS = 32;
 export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
@@ -78,7 +91,7 @@ export function seededRandom(seed = 1917) {
 
 export function difficulty(level, era = "wwi") {
   const rank = Math.min(Math.max(1, level), 12);
-  const pace = era === "desert" ? 1.16 : era === "wwii" ? 1.1 : 1;
+  const pace = era === "desert" ? 1.16 : era === "korea" ? 1.13 : era === "wwii" ? 1.1 : 1;
   return {
     duration: 36 + Math.min(level, 4) * 3,
     scrollSpeed: (115 + rank * 5) * (era === "desert" ? 1.55 : pace),
@@ -96,6 +109,9 @@ export function difficulty(level, era = "wwi") {
 export const WATERLINE = 553;
 
 export function groundHeight(worldX, terrain = "front") {
+  if (terrain === "korea-ridge") return 516 + 20 * Math.sin(worldX * 0.005) - 25 * Math.max(0, Math.sin(worldX * 0.011));
+  if (terrain === "korea-valley") return 535 + 16 * Math.sin(worldX * 0.004) + 10 * Math.cos(worldX * 0.009);
+  if (terrain === "korea-coast") return WATERLINE - Math.max(0, 70 * Math.cos(worldX * 0.0037));
   if (terrain === "dunes") return 518 + 29 * Math.sin(worldX * 0.009) + 8 * Math.sin(worldX * 0.018);
   if (terrain === "wadi") return 541 - 79 * clamp(1.6 * Math.sin(worldX * 0.006), 0, 1);
   if (terrain === "oilfield") return 527 + 14 * Math.cos(worldX * 0.006) + 6 * Math.sin(worldX * 0.014);
@@ -116,7 +132,7 @@ export function treeAt(index, terrain = "front") {
   const x = index * 155 + 45;
   const ground = groundHeight(x, terrain);
   if (terrain === "coast" || ground === WATERLINE || (terrain === "airfield" && index % 6 < 4)) return null;
-  return { x, ground, height: (34 + variation * 28) * (terrain === "alpine" ? 0.62 : 1) };
+  return { x, ground, height: (34 + variation * 28) * (terrain === "alpine" || terrain.startsWith("korea-") ? 0.62 : 1) };
 }
 
 function overlap(a, b, xRadius, yRadius) {
@@ -423,7 +439,7 @@ export class Game {
         }
         if (this.era === "desert") {
           this.updateGates(dt);
-        } else {
+        } else if (this.era !== "korea") {
           this.balloonTimer -= dt;
           if (this.balloonTimer <= 0) {
             this.balloons.push({ x: WIDTH + 65, y: 90 + this.random() * 95 });

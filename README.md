@@ -2,9 +2,10 @@
 
 **There are plenty of good pilots. Then you meet an ace.**
 
-Three arcade campaigns, 24 fictional aces. Fly a British biplane over
+Four arcade campaigns, 32 fictional aces. Fly a British biplane over
 the Western Front in WWI, a Spitfire against Messerschmitt Bf 109s in
-WWII, or a US Navy F/A-18 Hornet against Iraqi MiG-21s in Desert Storm.
+WWII, a US Air Force F-86 Sabre against North Korean MiG-15s in the
+Korean War, or a US Navy F/A-18 Hornet against Iraqi MiG-21s in Desert Storm.
 Each campaign has eight sorties followed by veteran rematches.
 
 ## Fly
@@ -22,7 +23,7 @@ public production hosting.
 
 | Key | Action |
 | --- | --- |
-| 1 / 2 / 3 | Choose WWI / WWII / Desert Storm at the briefing |
+| 1 / 2 / 3 / 4 | Choose WWI / WWII / Korea / Desert Storm at the briefing |
 | Up / Down or W / S | Change altitude |
 | Space | Fire in short bursts (holding overheats the gun) |
 | Enter | Launch / next mission / retry |
@@ -52,6 +53,10 @@ shot count, accuracy, jams and damage. Bonuses are banked on victory only.
 WWII increases flight and projectile speeds while keeping the same gun heat
 and warning times. Watch the foreground ridges, trees and bright waterline.
 Ships, distant cliffs, villages, hangars and mountains are scenery.
+
+**Korean War:** Fly the Sabre over snowy ridges, valleys and coasts against
+MiG-15 patrols. There are no balloons or rings: the foreground terrain and
+trees remain hazards, and each sortie ends with an ace duel.
 
 **Desert Storm:** Fly above dunes, Gulf waters, canyon ridges and burning
 oilfields. Cyan rings replace barrage balloons. Fly through one for 150

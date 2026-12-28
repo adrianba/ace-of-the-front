@@ -345,7 +345,49 @@ function flyCampaign(era) {
 
 test("a burst-firing pilot can clear WWI with bounded retries", () => flyCampaign("wwi"));
 test("a burst-firing pilot can clear WWII with bounded retries", () => flyCampaign("wwii"));
+test("a burst-firing pilot can clear Korea with bounded retries", () => flyCampaign("korea"));
 test("a burst-firing pilot can clear Desert Storm with bounded retries", () => flyCampaign("desert"));
+
+test("Korea has eight distinct rivals and snowy terrains without balloons or rings", () => {
+  const game = new Game(seededRandom(), "korea");
+  const classic = new Game();
+  const calls = new Set();
+  const terrains = new Set();
+  const missions = new Set();
+  for (let level = 1; level <= 8; level += 1) {
+    game.level = classic.level = level;
+    assert.equal(game.ace.pattern, classic.ace.pattern);
+    calls.add(game.ace.short);
+    terrains.add(game.sortie.terrain);
+    missions.add(game.mission);
+  }
+  assert.equal(calls.size, 8);
+  assert.equal(missions.size, 8);
+  assert.equal(terrains.size, 3);
+  assert.ok(difficulty(1, "korea").climbSpeed > difficulty(1, "wwii").climbSpeed);
+  assert.ok(difficulty(1, "korea").climbSpeed < difficulty(1, "desert").climbSpeed);
+  game.level = 1;
+  game.launch();
+  game.enemyTimer = 100;
+  advance(game, 12);
+  assert.equal(game.balloons.length, 0);
+  assert.equal(game.gates.length, 0);
+  game.level = 9;
+  assert.equal(game.ace.short, "FALCON");
+});
+
+test("Korean terrain damages aircraft in each landscape", () => {
+  for (const level of [1, 2, 3]) {
+    const game = new Game(seededRandom(), "korea");
+    game.level = level;
+    game.launch();
+    game.player.invulnerable = 0;
+    game.player.y = game.obstacleTop(game.player.x);
+    game.step(1 / 120);
+    assert.equal(game.health, 4, `landscape ${game.sortie.terrain}`);
+    assert.ok(game.player.y < game.obstacleTop(game.player.x));
+  }
+});
 
 test("Desert Storm replaces balloons with optional cooling rings and clears them for duels", () => {
   const game = new Game(seededRandom(), "desert");

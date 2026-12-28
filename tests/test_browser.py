@@ -166,7 +166,7 @@ def test_title_posters_fit_and_launch_without_motion(page, game_url, width, heig
     page.goto(game_url)
     expect(page.locator("#sky")).to_be_hidden()
     expect(page.locator("#campaigns")).to_have_css("animation-name", "none")
-    for era in ["wwi", "wwii", "desert"]:
+    for era in ["wwi", "wwii", "korea", "desert"]:
         poster = page.locator(f"[data-era={era}]")
         expect(poster).to_be_in_viewport(ratio=1)
         assert poster.locator("img").evaluate("img => img.naturalWidth > 0")
@@ -183,7 +183,7 @@ def test_desert_sorties_rings_and_record(page, game_url):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(game_url)
-    page.keyboard.press("3")
+    page.keyboard.press("4")
     expect(page.locator("#overlay-body")).to_contain_text("Iraqi MiG-21s")
     page.reload()
     expect(page.locator("[data-era=desert]")).to_have_attribute("aria-pressed", "true")
@@ -212,9 +212,60 @@ def test_desert_sorties_rings_and_record(page, game_url):
     page.keyboard.press("p")
     expect(page.locator("#report")).to_contain_text("Rings: 1")
     page.locator("#hangar").click()
-    for key, score in [("1", "000000"), ("2", "000000"), ("3", "000150")]:
+    for key, score in [
+        ("1", "000000"),
+        ("2", "000000"),
+        ("3", "000000"),
+        ("4", "000150"),
+    ]:
         page.keyboard.press(key)
         expect(page.locator("#best")).to_have_text(score)
+    assert errors == []
+
+
+def test_korean_campaign_selection_gameplay_and_separate_record(page, game_url):
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(game_url)
+    page.keyboard.press("3")
+    expect(page.locator("[data-era=korea]")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#overlay-body")).to_contain_text("F-86 Sabre")
+    expect(page.locator("#overlay-body")).to_contain_text("MiG-15")
+    page.reload()
+    expect(page.locator("[data-era=korea]")).to_have_attribute("aria-pressed", "true")
+    page.keyboard.press("Enter")
+    expect(page.locator("#mission")).to_have_text("Morning patrol")
+    expect(page.locator("#squadron")).to_contain_text("F-86 SABRE")
+    for level, call in [(1, "FALCON"), (2, "FROST"), (3, "GULL"), (8, "THUNDER")]:
+        page.evaluate(
+            """async level => {
+                const {game} = await import('/game.mjs');
+                game.level = level;
+                game.beginAce();
+                game.state = 'boss';
+                game.boss.x = 865;
+                game.prepareAttack();
+            }""",
+            level,
+        )
+        expect(page.locator("#boss-label")).to_have_text(f"{call} / ENEMY ACE")
+    page.evaluate(
+        """async () => {
+            const {game} = await import('/game.mjs');
+            game.score = 860;
+            game.health = 1;
+            game.player.invulnerable = 0;
+            game.damage('gunfire');
+        }"""
+    )
+    expect(page.locator("#best")).to_have_text("000860")
+    page.locator("#hangar").click()
+    page.keyboard.press("4")
+    expect(page.locator("#best")).to_have_text("000000")
+    page.keyboard.press("3")
+    expect(page.locator("#best")).to_have_text("000860")
+    page.reload()
+    expect(page.locator("#best")).to_have_text("000860")
     assert errors == []
 
 
